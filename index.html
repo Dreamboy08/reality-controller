@@ -1,64 +1,186 @@
-<!doctype html>
-<html lang="en">
+
+<!DOCTYPE html>
+<html>
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reality Controller</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#070b18;color:#eef3ff;font:16px Arial,sans-serif;overflow:hidden}
-header{position:absolute;z-index:3;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:clamp(20px,3vw,30px);margin:0;letter-spacing:1px;color:#9be7ff}
-button{background:#142747;color:white;border:1px solid #4e83bd;border-radius:10px;padding:11px 16px;font-weight:bold;cursor:pointer}
-#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
-#cam{position:absolute;right:18px;bottom:18px;width:min(25vw,220px);border:2px solid #4e83bd;border-radius:14px;transform:scaleX(-1);opacity:.85}
-#help{position:absolute;left:18px;bottom:18px;background:#101b32dd;border:1px solid #31527e;border-radius:12px;padding:12px 15px;max-width:min(65vw,460px);line-height:1.5}
-#status{color:#9be7ff;font-weight:bold}
-</style></head>
+*{box-sizing:border-box}
+body{margin:0;background:#070b18;color:white;font-family:Arial;overflow:hidden}
+h1{color:#9be7ff;text-align:center;font-size:28px}
+button{padding:12px 20px;background:#17365c;color:white;border:1px solid #65caff;border-radius:10px;cursor:pointer}
+header{position:absolute;top:10px;left:0;right:0;text-align:center;z-index:2}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+video{position:absolute;right:15px;bottom:15px;width:190px;border:2px solid #65caff;border-radius:12px;transform:scaleX(-1)}
+#info{position:absolute;bottom:15px;left:15px;background:#101b32;padding:12px;border-radius:10px;z-index:2;max-width:55%}
+</style>
+</head>
 <body>
-<header><h1>REALITY CONTROLLER</h1><button id="start">START CAMERA</button></header>
-<canvas id="stage"></canvas><video id="cam" autoplay playsinline muted></video>
-<div id="help"><b>Control the virtual world with your hand</b><br>
-1. Show your hand to the camera.<br>2. Pinch your thumb and index finger to grab the shape.<br>3. Move your pinched fingers to move it. Use two hands to resize it.<br><span id="status">Camera is off.</span></div>
+<header>
+<h1>REALITY CONTROLLER</h1>
+<button id="start">START CAMERA</button>
+</header>
+<canvas id="screen"></canvas>
+<video id="cam" autoplay muted playsinline></video>
+<div id="info">Show your hand. Pinch thumb and index finger to grab the object. Use two hands to resize it.</div>
+
 <script type="module">
-import {FilesetResolver,HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-const video=document.querySelector("#cam"),canvas=document.querySelector("#stage"),ctx=canvas.getContext("2d"),status=document.querySelector("#status");
-let landmarker,stream,active=false,last=0,handData=[],grabbed=false,shape={x:.5,y:.48,size:105,angle:0},prevAngle=0;
-function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
-addEventListener("resize",resize);resize();
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function draw(){
- const w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);
- const g=ctx.createRadialGradient(w*.5,h*.5,10,w*.5,h*.5,Math.max(w,h)*.75);g.addColorStop(0,"#152b50");g.addColorStop(1,"#050916");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- ctx.strokeStyle="#23436b55";ctx.lineWidth=1;for(let x=0;x<w;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
- const x=shape.x*w,y=shape.y*h,s=shape.size;
- ctx.save();ctx.translate(x,y);ctx.rotate(shape.angle);ctx.shadowBlur=28;ctx.shadowColor="#45d9ff";
- ctx.fillStyle="#173c70";ctx.strokeStyle="#9beaff";ctx.lineWidth=4;
- ctx.beginPath();ctx.roundRect(-s/2,-s/2,s,s,20);ctx.fill();ctx.stroke();
- ctx.shadowBlur=0;ctx.fillStyle="#d9faff";ctx.font="bold 18px Arial";ctx.textAlign="center";ctx.fillText("OBJECT",0,6);
- ctx.restore();
- for(const hand of handData){const p=hand[8];ctx.beginPath();ctx.arc((1-p.x)*w,p.y*h,9,0,Math.PI*2);ctx.fillStyle="#ffdf70";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke()}
-}
-function loop(t){
- if(active&&landmarker&&video.readyState>=2&&t-last>25){
-  last=t;const result=landmarker.detectForVideo(video,t);handData=result.landmarks||[];
-  const pts=handData.map(l=>({x:1-l[8].x,y:l[8].y,pinch:dist(l[4],l[8])<.055,thumb:{x:1-l[4].x,y:l[4].y},index:{x:1-l[8].x,y:l[8].y}}));
-  if(pts.length>=2){
-   const d=dist(pts[0].index,pts[1].index);shape.size=Math.max(55,Math.min(260,d*innerWidth*.62));
-   const a=Math.atan2(pts[1].index.y-pts[0].index.y,pts[1].index.x-pts[0].index.x);shape.angle=a;
-   shape.x=(pts[0].x+pts[1].x)/2;shape.y=(pts[0].y+pts[1].y)/2;grabbed=true;
-  }else if(pts.length===1){
-   if(pts[0].pinch){shape.x=pts[0].x;shape.y=pts[0].y;grabbed=true}else grabbed=false;
-  }else grabbed=false;
-  status.textContent=pts.length?`${pts.length} hand(s) detected${grabbed?" — controlling object":""}.`:"Show your hand to the camera.";
- }
- draw();requestAnimationFrame(loop);
-}
-document.querySelector("#start").onclick=async()=>{
- try{
-  status.textContent="Loading hand tracking…";
-  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  landmarker=await HandLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numHands:2});
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:640,height:480},audio:false});video.srcObject=stream;await video.play();active=true;status.textContent="Camera ready. Pinch to grab!";requestAnimationFrame(loop);
- }catch(e){status.textContent="Could not start camera: "+e.message+". Use HTTPS or localhost and allow camera access."}
+import {
+ FilesetResolver,
+ HandLandmarker
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+const video=document.getElementById("cam");
+const info=document.getElementById("info");
+
+let detector;
+let running=false;
+let object={
+ x:innerWidth/2,
+ y:innerHeight/2,
+ size:110,
+ angle:0
 };
+
+function resize(){
+ canvas.width=innerWidth;
+ canvas.height=innerHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+function draw(){
+ const w=innerWidth,h=innerHeight;
+
+ ctx.clearRect(0,0,w,h);
+
+ const bg=ctx.createRadialGradient(w/2,h/2,10,w/2,h/2,w);
+ bg.addColorStop(0,"#18365d");
+ bg.addColorStop(1,"#050817");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,w,h);
+
+ ctx.strokeStyle="#29476b55";
+ for(let x=0;x<w;x+=45){
+  ctx.beginPath();
+  ctx.moveTo(x,0);
+  ctx.lineTo(x,h);
+  ctx.stroke();
+ }
+ for(let y=0;y<h;y+=45){
+  ctx.beginPath();
+  ctx.moveTo(0,y);
+  ctx.lineTo(w,y);
+  ctx.stroke();
+ }
+
+ ctx.save();
+ ctx.translate(object.x,object.y);
+ ctx.rotate(object.angle);
+ ctx.shadowBlur=30;
+ ctx.shadowColor="#42dfff";
+ ctx.fillStyle="#174a80";
+ ctx.strokeStyle="#9beaff";
+ ctx.lineWidth=4;
+
+ ctx.beginPath();
+ ctx.roundRect(-object.size/2,-object.size/2,
+ object.size,object.size,20);
+ ctx.fill();
+ ctx.stroke();
+
+ ctx.shadowBlur=0;
+ ctx.fillStyle="white";
+ ctx.font="bold 17px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("OBJECT",0,6);
+ ctx.restore();
+}
+
+function loop(){
+ if(running && detector && video.readyState>=2){
+  const result=detector.detectForVideo(video,performance.now());
+  const hands=result.landmarks||[];
+
+  if(hands.length===1){
+   const hand=hands[0];
+   const thumb=hand[4];
+   const index=hand[8];
+
+   const pinch=distance(thumb,index)<0.055;
+
+   if(pinch){
+    object.x=(1-index.x)*innerWidth;
+    object.y=index.y*innerHeight;
+    info.textContent="Object grabbed! Move your hand.";
+   }else{
+    info.textContent="Pinch thumb and index finger to grab.";
+   }
+  }
+
+  if(hands.length>=2){
+   const a=hands[0][8];
+   const b=hands[1][8];
+
+   const ax=1-a.x, bx=1-b.x;
+   const ay=a.y, by=b.y;
+
+   object.x=(ax+bx)/2*innerWidth;
+   object.y=(ay+by)/2*innerHeight;
+
+   const d=Math.hypot(ax-bx,ay-by);
+   object.size=Math.max(55,Math.min(280,d*innerWidth*.65));
+
+   object.angle=Math.atan2(by-ay,bx-ax);
+   info.textContent="Two hands detected! Resize and rotate.";
+  }
+ }
+ draw();
+ requestAnimationFrame(loop);
+}
+
+document.getElementById("start").onclick=async()=>{
+ try{
+  info.textContent="Loading camera and hand tracking...";
+
+  const vision=await FilesetResolver.forVisionTasks(
+   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+
+  detector=await HandLandmarker.createFromOptions(vision,{
+   baseOptions:{
+    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+    delegate:"GPU"
+   },
+   runningMode:"VIDEO",
+   numHands:2
+  });
+
+  const stream=await navigator.mediaDevices.getUserMedia({
+   video:true,
+   audio:false
+  });
+
+  video.srcObject=stream;
+  await video.play();
+
+  running=true;
+  info.textContent="Camera ready! Show your hands.";
+  loop();
+
+ }catch(error){
+  info.textContent="Camera error: "+error.message;
+ }
+};
+
 draw();
-</script></body></html>
+</script>
+</body>
+</html>
