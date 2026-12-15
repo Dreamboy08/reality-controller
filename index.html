@@ -4,17 +4,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Light Architect</title>
+<title>LIGHT ARCHITECT</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  background:#050817;
  color:white;
- font-family:Arial;
+ font-family:Arial,sans-serif;
  overflow:hidden;
 }
+
 header{
  position:absolute;
  top:12px;
@@ -23,11 +25,14 @@ header{
  text-align:center;
  z-index:3;
 }
+
 h1{
  color:#c7a5ff;
  font-size:28px;
  letter-spacing:2px;
+ text-shadow:0 0 15px #a855f7;
 }
+
 button{
  padding:11px 18px;
  margin:4px;
@@ -36,13 +41,20 @@ button{
  border:1px solid #a18aff;
  border-radius:9px;
  cursor:pointer;
+ font-weight:bold;
 }
+
+button:hover{
+ background:#583b91;
+}
+
 canvas{
  position:fixed;
  inset:0;
  width:100%;
  height:100%;
 }
+
 video{
  position:absolute;
  right:15px;
@@ -53,6 +65,7 @@ video{
  transform:scaleX(-1);
  z-index:2;
 }
+
 #info{
  position:absolute;
  bottom:15px;
@@ -63,6 +76,24 @@ video{
  z-index:2;
  max-width:55%;
  line-height:1.5;
+}
+
+/* LIVE POINTER */
+#pointer{
+ position:fixed;
+ width:23px;
+ height:23px;
+ border:3px solid white;
+ border-radius:50%;
+ background:#c77dff;
+ box-shadow:
+  0 0 12px #c77dff,
+  0 0 25px #a855f7,
+  0 0 40px #8b5cf6;
+ pointer-events:none;
+ z-index:10;
+ display:none;
+ transform:translate(-50%,-50%);
 }
 </style>
 </head>
@@ -76,14 +107,18 @@ video{
 </header>
 
 <canvas id="art"></canvas>
+
 <video id="cam" autoplay muted playsinline></video>
 
+<div id="pointer"></div>
+
 <div id="info">
-Point your index finger to draw glowing light.
+Point your index finger to draw glowing light paths.
 Raise only your index finger to draw.
 </div>
 
 <script type="module">
+
 import {
  FilesetResolver,
  HandLandmarker
@@ -91,23 +126,31 @@ import {
 
 const canvas=document.getElementById("art");
 const ctx=canvas.getContext("2d");
+
 const video=document.getElementById("cam");
 const info=document.getElementById("info");
+const pointer=document.getElementById("pointer");
 
 let detector;
 let running=false;
 let previous={};
 let hue=190;
 let lastDetection=0;
+let animationStarted=false;
 
 function resize(){
+
  const dpr=Math.min(window.devicePixelRatio||1,1.25);
+
  canvas.width=Math.round(innerWidth*dpr);
  canvas.height=Math.round(innerHeight*dpr);
+
  ctx.setTransform(dpr,0,0,dpr,0,0);
+
  ctx.fillStyle="#050817";
  ctx.fillRect(0,0,innerWidth,innerHeight);
 }
+
 resize();
 window.addEventListener("resize",resize);
 
@@ -116,19 +159,26 @@ function fingerUp(hand,tip,pip){
 }
 
 function drawLine(x1,y1,x2,y2,color){
+
  ctx.beginPath();
+
  ctx.moveTo(x1,y1);
  ctx.lineTo(x2,y2);
+
  ctx.strokeStyle=color;
  ctx.lineWidth=4;
  ctx.lineCap="round";
+
  ctx.shadowBlur=8;
  ctx.shadowColor=color;
+
  ctx.stroke();
+
  ctx.shadowBlur=0;
 }
 
 function processHands(){
+
  if(!running || !detector || video.readyState<2){
   requestAnimationFrame(processHands);
   return;
@@ -136,103 +186,170 @@ function processHands(){
 
  const now=performance.now();
 
- // Process hand tracking about 20 times per second
+ // Reduce tracking workload
  if(now-lastDetection<50){
   requestAnimationFrame(processHands);
   return;
  }
+
  lastDetection=now;
 
  const result=detector.detectForVideo(video,now);
  const hands=result.landmarks||[];
 
  if(hands.length===0){
+
   previous={};
+  pointer.style.display="none";
+
   info.textContent="Show your hand to start drawing.";
+
  }else{
-  info.textContent=hands.length+" hand(s) detected. Point your index finger!";
+
+  info.textContent=hands.length+
+   " hand(s) detected. Point your index finger!";
  }
 
  const activeHands={};
+ let pointerUpdated=false;
 
  hands.forEach((hand,i)=>{
+
   const indexUp=fingerUp(hand,8,6);
   const middleUp=fingerUp(hand,12,10);
 
   const x=(1-hand[8].x)*innerWidth;
   const y=hand[8].y*innerHeight;
 
+  // LIVE POINTER FOLLOWS INDEX FINGER
+  if(!pointerUpdated){
+
+   pointer.style.display="block";
+   pointer.style.left=x+"px";
+   pointer.style.top=y+"px";
+
+   pointerUpdated=true;
+  }
+
+  // Draw only when index finger is raised
+  // and middle finger is lowered
   if(indexUp && !middleUp){
+
    activeHands[i]=true;
 
    if(previous[i]){
+
     hue=(hue+2)%360;
+
     const color=`hsl(${hue},100%,68%)`;
-    drawLine(previous[i].x,previous[i].y,x,y,color);
+
+    drawLine(
+     previous[i].x,
+     previous[i].y,
+     x,
+     y,
+     color
+    );
    }
 
    previous[i]={x,y};
+
+  }else{
+
+   delete previous[i];
   }
+
  });
 
- // Remove old hand positions when a hand stops drawing
+ if(!pointerUpdated){
+  pointer.style.display="none";
+ }
+
+ // Remove inactive hand positions
  Object.keys(previous).forEach(key=>{
+
   if(!activeHands[key]){
    delete previous[key];
   }
+
  });
 
  requestAnimationFrame(processHands);
 }
 
 document.getElementById("start").onclick=async()=>{
+
  try{
-  info.textContent="Loading lightweight hand tracking...";
+
+  info.textContent="Loading hand tracking...";
 
   const vision=await FilesetResolver.forVisionTasks(
    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
   );
 
   detector=await HandLandmarker.createFromOptions(vision,{
+
    baseOptions:{
     modelAssetPath:
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
    },
+
    runningMode:"VIDEO",
+
    numHands:2,
+
    minHandDetectionConfidence:0.5,
    minHandPresenceConfidence:0.5,
    minTrackingConfidence:0.5
+
   });
 
   const stream=await navigator.mediaDevices.getUserMedia({
+
    video:{
     width:{ideal:480},
     height:{ideal:360},
     frameRate:{ideal:24,max:30}
    },
+
    audio:false
+
   });
 
   video.srcObject=stream;
+
   await video.play();
 
   running=true;
   previous={};
-  info.textContent="Camera ready! Start drawing.";
-  requestAnimationFrame(processHands);
+
+  info.textContent="Camera ready! Move your index finger.";
+
+  if(!animationStarted){
+   animationStarted=true;
+   requestAnimationFrame(processHands);
+  }
 
  }catch(error){
+
   info.textContent="Camera error: "+error.message;
+
  }
+
 };
 
+// CLEAR CANVAS
 document.getElementById("clear").onclick=()=>{
+
  ctx.clearRect(0,0,innerWidth,innerHeight);
+
  ctx.fillStyle="#050817";
  ctx.fillRect(0,0,innerWidth,innerHeight);
+
  previous={};
+
 };
+
 </script>
 
 </body>
