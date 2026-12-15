@@ -1,22 +1,74 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Light Architect</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#050817;color:white;font-family:Arial;overflow:hidden}
-h1{color:#c7a5ff;text-align:center;font-size:28px}
-button{padding:12px 18px;background:#281a4a;color:white;border:1px solid #a18aff;border-radius:10px;cursor:pointer;margin:3px}
-header{position:absolute;top:10px;left:0;right:0;text-align:center;z-index:2}
-canvas{position:fixed;inset:0;width:100%;height:100%}
-video{position:absolute;right:15px;bottom:15px;width:190px;border:2px solid #a18aff;border-radius:12px;transform:scaleX(-1)}
-#info{position:absolute;bottom:15px;left:15px;background:#15132ddd;padding:12px;border-radius:10px;z-index:2;max-width:55%}
+body{
+ margin:0;
+ background:#050817;
+ color:white;
+ font-family:Arial;
+ overflow:hidden;
+}
+header{
+ position:absolute;
+ top:12px;
+ left:0;
+ right:0;
+ text-align:center;
+ z-index:3;
+}
+h1{
+ color:#c7a5ff;
+ font-size:28px;
+ letter-spacing:2px;
+}
+button{
+ padding:11px 18px;
+ margin:4px;
+ background:#281a4a;
+ color:white;
+ border:1px solid #a18aff;
+ border-radius:9px;
+ cursor:pointer;
+}
+canvas{
+ position:fixed;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+video{
+ position:absolute;
+ right:15px;
+ bottom:15px;
+ width:170px;
+ border:2px solid #a18aff;
+ border-radius:12px;
+ transform:scaleX(-1);
+ z-index:2;
+}
+#info{
+ position:absolute;
+ bottom:15px;
+ left:15px;
+ background:#15132ddd;
+ padding:12px;
+ border-radius:10px;
+ z-index:2;
+ max-width:55%;
+ line-height:1.5;
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>LIGHT ARCHITECT</h1>
 <button id="start">START CAMERA</button>
@@ -25,7 +77,11 @@ video{position:absolute;right:15px;bottom:15px;width:190px;border:2px solid #a18
 
 <canvas id="art"></canvas>
 <video id="cam" autoplay muted playsinline></video>
-<div id="info">Point your index finger to draw glowing light paths. Raise only your index finger to draw.</div>
+
+<div id="info">
+Point your index finger to draw glowing light.
+Raise only your index finger to draw.
+</div>
 
 <script type="module">
 import {
@@ -42,11 +98,15 @@ let detector;
 let running=false;
 let previous={};
 let hue=190;
-let strokes=[];
+let lastDetection=0;
 
 function resize(){
- canvas.width=innerWidth;
- canvas.height=innerHeight;
+ const dpr=Math.min(window.devicePixelRatio||1,1.25);
+ canvas.width=Math.round(innerWidth*dpr);
+ canvas.height=Math.round(innerHeight*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.fillStyle="#050817";
+ ctx.fillRect(0,0,innerWidth,innerHeight);
 }
 resize();
 window.addEventListener("resize",resize);
@@ -55,72 +115,79 @@ function fingerUp(hand,tip,pip){
  return hand[tip].y<hand[pip].y;
 }
 
-function loop(){
- if(running && detector && video.readyState>=2){
-  const result=detector.detectForVideo(video,performance.now());
-  const hands=result.landmarks||[];
+function drawLine(x1,y1,x2,y2,color){
+ ctx.beginPath();
+ ctx.moveTo(x1,y1);
+ ctx.lineTo(x2,y2);
+ ctx.strokeStyle=color;
+ ctx.lineWidth=4;
+ ctx.lineCap="round";
+ ctx.shadowBlur=8;
+ ctx.shadowColor=color;
+ ctx.stroke();
+ ctx.shadowBlur=0;
+}
 
-  info.textContent=hands.length?
-   hands.length+" hand(s) detected. Point to draw.":
-   "Show your hand to the camera.";
-
-  hands.forEach((hand,i)=>{
-   const indexUp=fingerUp(hand,8,6);
-   const middleUp=fingerUp(hand,12,10);
-
-   const x=(1-hand[8].x)*innerWidth;
-   const y=hand[8].y*innerHeight;
-
-   if(indexUp && !middleUp){
-    if(previous[i]){
-     strokes.push({
-      x1:previous[i].x,
-      y1:previous[i].y,
-      x2:x,
-      y2:y,
-      hue:hue
-     });
-    }
-
-    previous[i]={x,y};
-    hue=(hue+1.5)%360;
-
-   }else{
-    delete previous[i];
-   }
-  });
+function processHands(){
+ if(!running || !detector || video.readyState<2){
+  requestAnimationFrame(processHands);
+  return;
  }
 
- const bg=ctx.createRadialGradient(
-  innerWidth/2,innerHeight/2,10,
-  innerWidth/2,innerHeight/2,innerWidth
- );
- bg.addColorStop(0,"#14234a");
- bg.addColorStop(1,"#030611");
- ctx.fillStyle=bg;
- ctx.fillRect(0,0,innerWidth,innerHeight);
+ const now=performance.now();
 
- ctx.lineCap="round";
+ // Process hand tracking about 20 times per second
+ if(now-lastDetection<50){
+  requestAnimationFrame(processHands);
+  return;
+ }
+ lastDetection=now;
 
- strokes.forEach(s=>{
-  ctx.beginPath();
-  ctx.moveTo(s.x1,s.y1);
-  ctx.lineTo(s.x2,s.y2);
+ const result=detector.detectForVideo(video,now);
+ const hands=result.landmarks||[];
 
-  ctx.strokeStyle=`hsl(${s.hue},100%,70%)`;
-  ctx.lineWidth=5;
-  ctx.shadowBlur=20;
-  ctx.shadowColor=`hsl(${s.hue},100%,60%)`;
-  ctx.stroke();
+ if(hands.length===0){
+  previous={};
+  info.textContent="Show your hand to start drawing.";
+ }else{
+  info.textContent=hands.length+" hand(s) detected. Point your index finger!";
+ }
+
+ const activeHands={};
+
+ hands.forEach((hand,i)=>{
+  const indexUp=fingerUp(hand,8,6);
+  const middleUp=fingerUp(hand,12,10);
+
+  const x=(1-hand[8].x)*innerWidth;
+  const y=hand[8].y*innerHeight;
+
+  if(indexUp && !middleUp){
+   activeHands[i]=true;
+
+   if(previous[i]){
+    hue=(hue+2)%360;
+    const color=`hsl(${hue},100%,68%)`;
+    drawLine(previous[i].x,previous[i].y,x,y,color);
+   }
+
+   previous[i]={x,y};
+  }
  });
 
- ctx.shadowBlur=0;
- requestAnimationFrame(loop);
+ // Remove old hand positions when a hand stops drawing
+ Object.keys(previous).forEach(key=>{
+  if(!activeHands[key]){
+   delete previous[key];
+  }
+ });
+
+ requestAnimationFrame(processHands);
 }
 
 document.getElementById("start").onclick=async()=>{
  try{
-  info.textContent="Loading hand tracking...";
+  info.textContent="Loading lightweight hand tracking...";
 
   const vision=await FilesetResolver.forVisionTasks(
    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
@@ -128,15 +195,22 @@ document.getElementById("start").onclick=async()=>{
 
   detector=await HandLandmarker.createFromOptions(vision,{
    baseOptions:{
-    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-    delegate:"GPU"
+    modelAssetPath:
+    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
    },
    runningMode:"VIDEO",
-   numHands:2
+   numHands:2,
+   minHandDetectionConfidence:0.5,
+   minHandPresenceConfidence:0.5,
+   minTrackingConfidence:0.5
   });
 
   const stream=await navigator.mediaDevices.getUserMedia({
-   video:true,
+   video:{
+    width:{ideal:480},
+    height:{ideal:360},
+    frameRate:{ideal:24,max:30}
+   },
    audio:false
   });
 
@@ -144,8 +218,9 @@ document.getElementById("start").onclick=async()=>{
   await video.play();
 
   running=true;
-  info.textContent="Camera ready! Point your index finger.";
-  loop();
+  previous={};
+  info.textContent="Camera ready! Start drawing.";
+  requestAnimationFrame(processHands);
 
  }catch(error){
   info.textContent="Camera error: "+error.message;
@@ -153,10 +228,12 @@ document.getElementById("start").onclick=async()=>{
 };
 
 document.getElementById("clear").onclick=()=>{
- strokes=[];
+ ctx.clearRect(0,0,innerWidth,innerHeight);
+ ctx.fillStyle="#050817";
+ ctx.fillRect(0,0,innerWidth,innerHeight);
  previous={};
 };
-
 </script>
+
 </body>
 </html>
