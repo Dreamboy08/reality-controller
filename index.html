@@ -3,688 +3,667 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Expression Explorer AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REALITY BREAKER</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-
+*{box-sizing:border-box}
 body{
- background:#080817;
- color:white;
- font-family:Arial,sans-serif;
- min-height:100vh;
+ margin:0;background:#050511;color:white;
+ font-family:Arial,sans-serif;overflow:hidden;
 }
-
-header{
- padding:20px 6%;
- display:flex;
- justify-content:space-between;
- align-items:center;
- border-bottom:1px solid #28284b;
+#game{
+ position:fixed;inset:0;width:100%;height:100%;
 }
-
+#video{display:none}
+.top{
+ position:fixed;top:15px;left:20px;right:20px;
+ display:flex;justify-content:space-between;
+ align-items:center;pointer-events:none;z-index:2;
+}
 .logo{
- font-size:23px;
- font-weight:900;
- color:#58eaff;
- letter-spacing:1px;
+ font-size:clamp(16px,3vw,25px);font-weight:900;
+ letter-spacing:3px;color:#6af3ff;
+ text-shadow:0 0 18px #00bfff;
 }
-
-.status{
- color:#74f7bd;
- font-size:12px;
+.stats{display:flex;gap:10px}
+.stat{
+ background:#11152bdf;border:1px solid #35436b;
+ padding:9px 14px;border-radius:12px;
+ font-size:13px;color:#bfefff;
 }
-
-main{
- max-width:1200px;
- margin:30px auto;
- padding:0 18px;
+.stat b{color:#fff}
+.bottom{
+ position:fixed;bottom:15px;left:0;right:0;
+ text-align:center;color:#a2a7c9;
+ font-size:12px;pointer-events:none;
 }
-
-.intro{text-align:center;margin-bottom:25px}
-.intro h1{font-size:clamp(28px,5vw,44px)}
-.intro h1 span{color:#62eaff}
-.intro p{color:#9c9cbd;margin-top:10px}
-
-.layout{
- display:grid;
- grid-template-columns:1.5fr 1fr;
- gap:20px;
+#screen{
+ position:fixed;inset:0;z-index:5;
+ display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse,#11183cdd,#050511f5);
+ text-align:center;padding:20px;
 }
-
-.panel{
- background:#13132a;
- border:1px solid #303052;
- border-radius:18px;
- padding:18px;
+.card{
+ width:min(520px,95vw);
+ padding:35px 25px;border-radius:25px;
+ border:1px solid #354b79;
+ background:#10162cef;
+ box-shadow:0 0 60px #123c77aa;
 }
-
-.camera{
- position:relative;
- width:100%;
- aspect-ratio:4/3;
- background:#050510;
- border-radius:14px;
- overflow:hidden;
+h1{
+ font-size:clamp(35px,8vw,65px);
+ margin:0 0 10px;
+ color:#70edff;
+ text-shadow:0 0 25px #00bfff;
 }
-
-video,canvas{
- position:absolute;
- inset:0;
- width:100%;
- height:100%;
- object-fit:fill;
- transform:none!important;
-}
-
-video{display:none}
-canvas{pointer-events:none}
-
-.placeholder{
- position:absolute;
- inset:0;
- display:grid;
- place-items:center;
- text-align:center;
- color:#8585ad;
-}
-
-.placeholder b{
- display:block;
- font-size:45px;
- color:#62eaff;
- margin-bottom:10px;
-}
-
-.actions{
- display:flex;
- gap:10px;
- margin-top:15px;
- flex-wrap:wrap;
-}
-
+.card p{color:#b5c1df;line-height:1.7}
 button{
- padding:13px 20px;
- border:0;
- border-radius:10px;
- font-weight:bold;
+ border:0;border-radius:12px;
+ padding:15px 30px;margin-top:15px;
+ background:linear-gradient(90deg,#00c9ff,#8d67ff);
+ color:white;font-weight:900;font-size:15px;
  cursor:pointer;
 }
-
-.start{background:#52e7ff;color:#07101c}
-.stop{background:#30304c;color:white}
-button:disabled{opacity:.4;cursor:not-allowed}
-
-.label{
- font-size:12px;
- color:#9b9bbc;
- letter-spacing:1px;
+#message{
+ position:fixed;top:23%;left:0;right:0;
+ text-align:center;font-size:clamp(22px,5vw,38px);
+ font-weight:900;color:#8efaff;
+ text-shadow:0 0 25px #00cfff;
+ pointer-events:none;z-index:3;
 }
-
-.result{
- background:#0c1025;
- border:1px solid #333b68;
- border-radius:15px;
- padding:22px;
- margin:12px 0 20px;
- text-align:center;
+#camStatus{
+ position:fixed;bottom:40px;right:18px;
+ color:#8affd0;font-size:11px;z-index:3;
 }
-
-.expression{
- font-size:38px;
- font-weight:900;
- color:#60eaff;
- margin:18px 0;
-}
-
-.emoji{font-size:45px}
-
-.meter{
- height:9px;
- border-radius:20px;
- background:#282849;
- overflow:hidden;
- margin-top:12px;
-}
-
-.meterFill{
- height:100%;
- width:0%;
- background:linear-gradient(90deg,#735bff,#52eaff);
- transition:width .2s;
-}
-
-.meterText{
- display:flex;
- justify-content:space-between;
- color:#9999b9;
- font-size:12px;
- margin-top:8px;
-}
-
-.history{
- max-height:180px;
- overflow:auto;
- margin-top:12px;
-}
-
-.history div{
- padding:11px 0;
- border-bottom:1px solid #292947;
- font-size:13px;
- color:#c9c9df;
-}
-
-.info{
- color:#8585a7;
- font-size:12px;
- line-height:1.6;
- margin-top:15px;
-}
-
-footer{
- text-align:center;
- padding:25px;
- color:#737393;
- font-size:12px;
-}
-
-@media(max-width:750px){
- .layout{grid-template-columns:1fr}
+@media(max-width:600px){
+ .top{top:10px;left:8px;right:8px}
+ .stat{padding:7px;font-size:10px}
+ .logo{letter-spacing:1px}
 }
 </style>
 </head>
 
 <body>
 
-<header>
- <div class="logo">EXPRESSION EXPLORER</div>
- <div class="status" id="status">● LOADING FACE AI</div>
-</header>
+<canvas id="game"></canvas>
+<video id="video" autoplay playsinline muted></video>
 
-<main>
-
-<section class="intro">
- <h1>Discover your <span>expressions.</span></h1>
- <p>Real-time facial landmark tracking and expression estimation.</p>
-</section>
-
-<div class="layout">
-
-<section class="panel">
-
- <div class="camera">
-  <video id="video" autoplay muted playsinline></video>
-  <canvas id="canvas"></canvas>
-
-  <div class="placeholder" id="placeholder">
-   <div>
-    <b>◎</b>
-    AI FACE SCANNER
-    <br><br>
-    <small>Start the camera to begin</small>
-   </div>
-  </div>
+<div class="top">
+ <div class="logo">REALITY BREAKER</div>
+ <div class="stats">
+  <div class="stat">LEVEL <b id="level">1</b></div>
+  <div class="stat">SCORE <b id="score">0</b></div>
+  <div class="stat">TARGETS <b id="targets">0</b></div>
  </div>
-
- <div class="actions">
-  <button class="start" id="start" disabled>START SCANNER</button>
-  <button class="stop" id="stop" disabled>STOP</button>
- </div>
-
- <p class="info">
-  Keep your face visible, look towards the camera and use good lighting.
- </p>
-
-</section>
-
-<section class="panel">
-
- <div class="label">EXPRESSION ANALYSIS</div>
-
- <div class="result">
-  <div class="emoji" id="emoji">◎</div>
-  <div class="expression" id="expression">WAITING</div>
-  <div class="label" id="description">Waiting for face detection</div>
- </div>
-
- <div class="label">EXPRESSION INDICATOR</div>
-
- <div class="meter">
-  <div class="meterFill" id="meter"></div>
- </div>
-
- <div class="meterText">
-  <span>Expression strength</span>
-  <span id="percentage">0%</span>
- </div>
-
- <br>
-
- <div class="label">FACE TRACKING</div>
- <div class="history" id="tracking">
-  <div>Waiting for face...</div>
- </div>
-
- <br>
-
- <div class="label">EXPRESSION HISTORY</div>
- <div class="history" id="history">
-  <div>No expressions detected yet.</div>
- </div>
-
- <p class="info">
-  Expression labels are estimates from visible facial movements.
-  They do not reveal a person's actual feelings.
- </p>
-
-</section>
-
 </div>
-</main>
 
-<footer>EXPRESSION EXPLORER · AI FACE LAB</footer>
+<div id="message"></div>
+<div class="bottom">PINCH TO GRAB · THROW TO BREAK · SPREAD BOTH HANDS TO REVERSE GRAVITY</div>
+<div id="camStatus">CAMERA OFF</div>
+
+<div id="screen">
+ <div class="card">
+  <h1>REALITY<br>BREAKER</h1>
+  <p>
+   Your hands are the ultimate power.<br>
+   Grab energy orbs, throw them, shatter the universe
+   and unlock new dimensions.
+  </p>
+  <p>
+   <b>PINCH:</b> Grab an orb<br>
+   <b>RELEASE:</b> Throw it<br>
+   <b>FAST THROW:</b> Smash it<br>
+   <b>BOTH HANDS OPEN:</b> Reverse gravity
+  </p>
+  <button id="start">ENTER THE UNIVERSE</button>
+  <p id="loading" style="font-size:12px">AI hand scanner is ready to load.</p>
+ </div>
+</div>
 
 <script>
-const video=document.getElementById("video");
-const canvas=document.getElementById("canvas");
+const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
+const video=document.getElementById("video");
 
-const startBtn=document.getElementById("start");
-const stopBtn=document.getElementById("stop");
+let W=innerWidth,H=innerHeight,DPR=1;
 
-let faceMesh=null;
-let stream=null;
+function resize(){
+ DPR=Math.min(devicePixelRatio||1,1.5);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*DPR;
+ canvas.height=H*DPR;
+ canvas.style.width=W+"px";
+ canvas.style.height=H+"px";
+ ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",resize);
+resize();
+
 let running=false;
-let processing=false;
-let lastExpression="";
-let lastHistoryTime=0;
-let cameraFrame=null;
-let lastResult=null;
+let handsAI=null;
+let stream=null;
+let sending=false;
+let lastSend=0;
 
-const statusEl=document.getElementById("status");
+let score=0;
+let level=1;
+let destroyed=0;
+let required=8;
+let gravity=1;
+let gravityUntil=0;
+let gravityCooldown=0;
+let objects=[];
+let particles=[];
+let stars=[];
+let cursor={x:W/2,y:H/2,visible:false};
+let previousCursor=null;
+let handData=[];
+let held=null;
+let wasPinching=false;
+let pinchStart=0;
+let lastMessage=0;
+let messageText="";
+let lastFrame=performance.now();
 
-function status(text){
- statusEl.textContent="● "+text;
-}
+const random=(a,b)=>Math.random()*(b-a)+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-// Facial landmark helper
-function distance(a,b){
- return Math.hypot(a.x-b.x,a.y-b.y);
-}
-
-// Calculate approximate facial features
-function analyseFace(points){
-
- const leftMouth=points[61];
- const rightMouth=points[291];
- const upperLip=points[13];
- const lowerLip=points[14];
-
- const mouthWidth=distance(leftMouth,rightMouth);
- const mouthHeight=distance(upperLip,lowerLip);
-
- const leftCorner=points[61];
- const rightCorner=points[291];
- const nose=points[1];
-
- const smileLeft=leftCorner.y;
- const smileRight=rightCorner.y;
- const smileAverage=(smileLeft+smileRight)/2;
-
- const mouthOpen=mouthHeight/(mouthWidth||0.001);
-
- const browLeft=points[105];
- const browRight=points[334];
- const eyeLeft=points[159];
- const eyeRight=points[386];
-
- const eyeOpenLeft=distance(points[159],points[145]);
- const eyeOpenRight=distance(points[386],points[374]);
-
- const eyeWidthLeft=distance(points[33],points[133]);
- const eyeWidthRight=distance(points[362],points[263]);
-
- const eyeRatio=(
-  eyeOpenLeft/(eyeWidthLeft||0.001)+
-  eyeOpenRight/(eyeWidthRight||0.001)
- )/2;
-
- const browDistance=(
-  distance(browLeft,eyeLeft)+
-  distance(browRight,eyeRight)
- )/2;
-
- const noseToMouth=distance(nose,points[13]);
-
- // Heuristic expression estimation
- let expression="NEUTRAL";
- let emoji="😐";
- let strength=55;
- let explanation="Relaxed facial features";
-
- if(mouthOpen>0.32 && eyeRatio>0.20){
-  expression="SURPRISED";
-  emoji="😮";
-  strength=Math.min(95,65+mouthOpen*45);
-  explanation="Open-mouth and eye features detected";
- }
- else if(
-  smileAverage < points[13].y-0.015 &&
-  mouthWidth>0.22
- ){
-  expression="HAPPY";
-  emoji="😊";
-  strength=75;
-  explanation="Smile-like mouth movement detected";
- }
- else if(
-  smileAverage > points[13].y+0.025
- ){
-  expression="SAD-LOOKING";
-  emoji="🙁";
-  strength=65;
-  explanation="Downturned mouth-like features detected";
- }
- else if(browDistance<0.045 && eyeRatio<0.18){
-  expression="ANGRY-LOOKING";
-  emoji="😠";
-  strength=65;
-  explanation="Narrowed eyes and brow features detected";
- }
-
- return {
-  expression,
-  emoji,
-  strength:Math.round(strength),
-  explanation
- };
-}
-
-// Draw face landmarks and connections
-function drawFace(points){
-
- ctx.clearRect(0,0,canvas.width,canvas.height);
-
- // Face outline
- const outline=[
-  10,338,297,332,284,251,389,356,454,
-  323,361,288,397,365,379,378,400,377,
-  152,148,176,149,150,136,172,58,132,
-  93,234,127,162,21,54,103,67,109
- ];
-
- ctx.beginPath();
-
- outline.forEach((index,i)=>{
-  const p=points[index];
-  const x=p.x*canvas.width;
-  const y=p.y*canvas.height;
-
-  if(i===0)ctx.moveTo(x,y);
-  else ctx.lineTo(x,y);
+for(let i=0;i<90;i++){
+ stars.push({
+  x:Math.random(),y:Math.random(),
+  size:random(.5,2),phase:random(0,7)
  });
+}
 
- ctx.closePath();
- ctx.strokeStyle="#54eaff";
+function showMessage(text){
+ messageText=text;
+ document.getElementById("message").textContent=text;
+ lastMessage=performance.now();
+}
+
+function updateStats(){
+ document.getElementById("score").textContent=score;
+ document.getElementById("level").textContent=level;
+ document.getElementById("targets").textContent=
+  Math.max(0,required-destroyed);
+}
+
+function spawnOrb(){
+ const colors=["#38eaff","#a56bff","#ff55c8","#71ffbb","#ffbd55"];
+ objects.push({
+  x:random(60,W-60),
+  y:random(130,H-100),
+  vx:random(-1.3,1.3),
+  vy:random(-1.1,1.1),
+  r:random(17,29),
+  color:colors[Math.floor(random(0,colors.length))],
+  pulse:random(0,7),
+  alive:true
+ });
+}
+
+function startLevel(){
+ required=8+(level-1)*3;
+ destroyed=0;
+ objects=[];
+ particles=[];
+ held=null;
+
+ for(let i=0;i<required;i++)spawnOrb();
+
+ showMessage("DIMENSION "+level);
+ updateStats();
+}
+
+function burst(x,y,color,power=20){
+ for(let i=0;i<power;i++){
+  const a=random(0,Math.PI*2);
+  const s=random(1,7);
+  particles.push({
+   x,y,
+   vx:Math.cos(a)*s,
+   vy:Math.sin(a)*s,
+   life:1,
+   size:random(2,6),
+   color
+  });
+ }
+}
+
+function breakOrb(obj,bonus=0){
+ if(!obj.alive)return;
+ obj.alive=false;
+ destroyed++;
+ score+=100+bonus;
+ burst(obj.x,obj.y,obj.color,30);
+
+ // Nearby orbs can also burst in a chain reaction
+ for(const other of objects){
+  if(other!==obj && other.alive &&
+    Math.hypot(other.x-obj.x,other.y-obj.y)<95){
+   other.vx+=(other.x-obj.x)*.045;
+   other.vy+=(other.y-obj.y)*.045;
+  }
+ }
+
+ updateStats();
+
+ if(destroyed>=required){
+  setTimeout(()=>{
+   if(!running)return;
+   level++;
+   score+=250;
+   startLevel();
+   showMessage("LEVEL "+level+" UNLOCKED!");
+  },500);
+ }
+}
+
+function drawBackground(t){
+ ctx.fillStyle="#050511";
+ ctx.fillRect(0,0,W,H);
+
+ const glow=ctx.createRadialGradient(
+  W*.5,H*.5,20,W*.5,H*.5,Math.max(W,H)*.7
+ );
+ glow.addColorStop(0,"#121b42");
+ glow.addColorStop(1,"#050511");
+ ctx.fillStyle=glow;
+ ctx.fillRect(0,0,W,H);
+
+ for(const s of stars){
+  const alpha=.25+.45*Math.sin(t*.001+s.phase);
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle="#b5eaff";
+  ctx.fillRect(s.x*W,s.y*H,s.size,s.size);
+ }
+ ctx.globalAlpha=1;
+
+ // Digital grid
+ ctx.strokeStyle="#274a7730";
+ ctx.lineWidth=1;
+ const spacing=55;
+ for(let x=0;x<W;x+=spacing){
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();
+ }
+ for(let y=0;y<H;y+=spacing){
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+ }
+}
+
+function drawOrb(o,t){
+ const pulse=1+Math.sin(t*.004+o.pulse)*.08;
+ const r=o.r*pulse;
+
+ ctx.save();
+ ctx.shadowBlur=25;
+ ctx.shadowColor=o.color;
+
+ const g=ctx.createRadialGradient(
+  o.x-r*.35,o.y-r*.35,1,o.x,o.y,r
+ );
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(.25,o.color);
+ g.addColorStop(1,"#17234e");
+
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.arc(o.x,o.y,r,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.shadowBlur=0;
+ ctx.strokeStyle=o.color;
  ctx.lineWidth=2;
+ ctx.globalAlpha=.7;
+ ctx.beginPath();
+ ctx.arc(o.x,o.y,r+7,0,Math.PI*2);
+ ctx.stroke();
+ ctx.restore();
+}
+
+function updateWorld(dt,t){
+ const step=Math.min(dt/16.67,2);
+
+ if(gravityUntil && t>gravityUntil){
+  gravity=1;
+  gravityUntil=0;
+  showMessage("GRAVITY RESTORED");
+ }
+
+ for(const o of objects){
+  if(!o.alive || o===held)continue;
+
+  o.vy+=.035*gravity*step;
+  o.x+=o.vx*step;
+  o.y+=o.vy*step;
+  o.vx*=.999;
+  o.vy*=.999;
+
+  if(o.x<o.r || o.x>W-o.r)o.vx*=-1;
+  if(o.y<85 || o.y>H-o.r-20)o.vy*=-.92;
+
+  o.x=clamp(o.x,o.r,W-o.r);
+  o.y=clamp(o.y,85,H-o.r-20);
+ }
+
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx*step;
+  p.y+=p.vy*step;
+  p.vy+=.025*step;
+  p.life-=.025*step;
+  if(p.life<=0)particles.splice(i,1);
+ }
+}
+
+function drawParticles(){
+ for(const p of particles){
+  ctx.globalAlpha=p.life;
+  ctx.fillStyle=p.color;
+  ctx.shadowBlur=12;
+  ctx.shadowColor=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+  ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ ctx.shadowBlur=0;
+}
+
+function drawCursor(){
+ if(!cursor.visible)return;
+
+ ctx.save();
+ ctx.strokeStyle="#72f8ff";
+ ctx.lineWidth=2;
+ ctx.shadowBlur=18;
+ ctx.shadowColor="#00dfff";
+ ctx.beginPath();
+ ctx.arc(cursor.x,cursor.y,held?24:15,0,Math.PI*2);
  ctx.stroke();
 
- // Eye, eyebrow and mouth landmarks
- const important=[
-  33,133,159,145,362,263,386,374,
-  61,291,13,14,70,105,334,300,1
- ];
+ ctx.beginPath();
+ ctx.moveTo(cursor.x-28,cursor.y);
+ ctx.lineTo(cursor.x+28,cursor.y);
+ ctx.moveTo(cursor.x,cursor.y-28);
+ ctx.lineTo(cursor.x,cursor.y+28);
+ ctx.stroke();
 
- important.forEach(index=>{
-  const p=points[index];
+ ctx.restore();
+}
 
+function draw(t){
+ drawBackground(t);
+
+ for(const o of objects){
+  if(o.alive)drawOrb(o,t);
+ }
+
+ if(held){
+  ctx.strokeStyle="#a4faff";
+  ctx.lineWidth=3;
+  ctx.setLineDash([6,6]);
   ctx.beginPath();
-  ctx.arc(
-   p.x*canvas.width,
-   p.y*canvas.height,
-   2.5,0,Math.PI*2
-  );
-
-  ctx.fillStyle="#d46bff";
-  ctx.fill();
- });
-}
-
-// Update expression history
-function updateHistory(name){
-
- const now=Date.now();
-
- if(name===lastExpression && now-lastHistoryTime<4000){
-  return;
+  ctx.moveTo(held.x,held.y);
+  ctx.lineTo(cursor.x,cursor.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
  }
+ drawParticles();
+ drawCursor();
 
- lastExpression=name;
- lastHistoryTime=now;
-
- const item=document.createElement("div");
-
- item.textContent=
-  "✦ "+name+" · "+new Date().toLocaleTimeString();
-
- const history=document.getElementById("history");
-
- history.prepend(item);
-
- while(history.children.length>10){
-  history.lastChild.remove();
+ if(gravity===-1){
+  ctx.fillStyle="#b28bff";
+  ctx.font="bold 15px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("REVERSE GRAVITY ACTIVE",W/2,90);
  }
 }
 
-// Handle AI result
-function onResults(results){
-
+function frame(t){
  if(!running)return;
 
- if(!canvas.width || !canvas.height){
-  canvas.width=video.videoWidth;
-  canvas.height=video.videoHeight;
+ const dt=t-lastFrame;
+ lastFrame=t;
+
+ updateWorld(dt,t);
+ draw(t);
+
+ if(t-lastMessage>1800){
+  document.getElementById("message").textContent="";
  }
 
- ctx.clearRect(0,0,canvas.width,canvas.height);
-
- if(!results.multiFaceLandmarks ||
-    results.multiFaceLandmarks.length===0){
-
-  document.getElementById("expression").textContent="NO FACE";
-  document.getElementById("emoji").textContent="◎";
-  document.getElementById("description").textContent=
-   "Move into the camera view";
-
-  document.getElementById("tracking").innerHTML=
-   "<div>No face detected</div>";
-
-  document.getElementById("meter").style.width="0%";
-  document.getElementById("percentage").textContent="0%";
-
-  return;
- }
-
- const points=results.multiFaceLandmarks[0];
-
- drawFace(points);
-
- const data=analyseFace(points);
-
- document.getElementById("expression").textContent=
-  data.expression;
-
- document.getElementById("emoji").textContent=data.emoji;
-
- document.getElementById("description").textContent=
-  data.explanation;
-
- document.getElementById("meter").style.width=
-  data.strength+"%";
-
- document.getElementById("percentage").textContent=
-  data.strength+"%";
-
- document.getElementById("tracking").innerHTML=
-  "<div>✓ Face landmarks detected</div>"+
-  "<div>✓ Eye and mouth tracking active</div>"+
-  "<div>✓ Facial outline tracked</div>";
-
- updateHistory(data.expression);
+ requestAnimationFrame(frame);
 }
 
-// LOAD FACE MESH
-async function loadAI(){
-
- try{
-
-  status("LOADING FACE MODEL");
-
-  faceMesh=new FaceMesh({
-   locateFile:(file)=>
-    "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/"+file
-  });
-
-  faceMesh.setOptions({
-   maxNumFaces:1,
-   refineLandmarks:false,
-   minDetectionConfidence:0.65,
-   minTrackingConfidence:0.65
-  });
-
-  faceMesh.onResults(onResults);
-
-  await faceMesh.initialize();
-
-  status("FACE AI READY");
-  startBtn.disabled=false;
-
- }catch(error){
-
-  console.error(error);
-  status("MODEL ERROR");
-
-  document.getElementById("description").textContent=
-   "Could not load AI model. Check internet.";
- }
+// Hand tracking
+function getPoint(p){
+ return {x:(1-p.x)*W,y:p.y*H};
 }
 
-// START CAMERA
-async function startCamera(){
+function isOpenHand(lm){
+ let count=0;
+ if(lm[8].y<lm[6].y)count++;
+ if(lm[12].y<lm[10].y)count++;
+ if(lm[16].y<lm[14].y)count++;
+ if(lm[20].y<lm[18].y)count++;
+ return count>=3;
+}
 
- if(!faceMesh || running)return;
+function onResults(results){
+ if(!running)return;
+
+ handData=[];
+
+ const list=results.multiHandLandmarks||[];
+
+ for(const lm of list){
+  const index=getPoint(lm[8]);
+  const thumb=getPoint(lm[4]);
+
+  const pinch=Math.hypot(index.x-thumb.x,index.y-thumb.y)<W*.045;
+
+  handData.push({
+   lm,index,thumb,pinch,
+   open:isOpenHand(lm)
+  });
+ }
+
+ if(handData.length){
+  cursor.visible=true;
+  cursor.x=handData[0].index.x;
+  cursor.y=handData[0].index.y;
+ }else{
+  cursor.visible=false;
+  held=null;
+  wasPinching=false;
+  previousCursor=null;
+ }
+
+ handleGestures();
+}
+
+function handleGestures(){
+ if(!running)return;
+
+ // Two open hands held apart: gravity reversal
+ if(handData.length>=2){
+  const a=handData[0],b=handData[1];
+  const separation=Math.hypot(
+   a.index.x-b.index.x,a.index.y-b.index.y
+  );
+
+  if(a.open && b.open && separation>W*.4 &&
+     performance.now()>gravityCooldown){
+
+   gravity=-1;
+   gravityUntil=performance.now()+5000;
+   gravityCooldown=performance.now()+7000;
+
+   burst(W/2,H/2,"#ad73ff",65);
+   showMessage("GRAVITY REVERSED!");
+  }
+ }
+
+ const hand=handData[0];
+ if(!hand)return;
+
+ const now=performance.now();
+ const pinching=hand.pinch;
+
+ if(pinching && !wasPinching){
+  pinchStart=now;
+
+  let nearest=null;
+  let nearestDist=110;
+
+  for(const o of objects){
+   if(!o.alive)continue;
+
+   const d=Math.hypot(o.x-cursor.x,o.y-cursor.y);
+   if(d<nearestDist){
+    nearest=o;
+    nearestDist=d;
+   }
+  }
+
+  if(nearest){
+   held=nearest;
+   showMessage("ENERGY CAPTURED");
+  }
+ }
+
+ if(pinching && held){
+  held.x=cursor.x;
+  held.y=cursor.y;
+  held.vx=0;
+  held.vy=0;
+ }
+
+ if(!pinching && wasPinching && held){
+  const throwSpeed=previousCursor?
+   Math.hypot(cursor.x-previousCursor.x,cursor.y-previousCursor.y):0;
+
+  const duration=now-pinchStart;
+  const obj=held;
+  held=null;
+
+  if(throwSpeed>12){
+   breakOrb(obj,Math.round(throwSpeed));
+   showMessage("REALITY SHATTERED!");
+  }else{
+   obj.vx=clamp((cursor.x-obj.x)*.10,-15,15);
+   obj.vy=clamp((cursor.y-obj.y)*.10,-15,15);
+
+   // A quick pinch and release gives a small energy burst
+   if(duration<350){
+    burst(obj.x,obj.y,obj.color,8);
+   }
+  }
+ }
+
+ wasPinching=pinching;
+
+ if(previousCursor){
+  const speed=Math.hypot(
+   cursor.x-previousCursor.x,
+   cursor.y-previousCursor.y
+  );
+
+  // Fast finger movement can break nearby orbs
+  if(!pinching && speed>32){
+   for(const o of objects){
+    if(o.alive &&
+       Math.hypot(o.x-cursor.x,o.y-cursor.y)<o.r+22){
+     breakOrb(o);
+     showMessage("DIRECT HIT!");
+    }
+   }
+  }
+ }
+
+ previousCursor={x:cursor.x,y:cursor.y};
+}
+
+// Main setup
+async function startGame(){
+ const button=document.getElementById("start");
+ const loading=document.getElementById("loading");
+
+ button.disabled=true;
+ loading.textContent="Loading hand tracking AI...";
 
  try{
+  handsAI=new Hands({
+   locateFile:file=>
+    "https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+file
+  });
+
+  handsAI.setOptions({
+   maxNumHands:2,
+   modelComplexity:0,
+   minDetectionConfidence:.6,
+   minTrackingConfidence:.6
+  });
+
+  handsAI.onResults(onResults);
 
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
    video:{
     width:{ideal:480},
     height:{ideal:360},
-    frameRate:{ideal:15,max:20}
+    frameRate:{ideal:20,max:20}
    }
   });
 
   video.srcObject=stream;
   await video.play();
 
-  canvas.width=video.videoWidth;
-  canvas.height=video.videoHeight;
-
-  video.style.display="block";
-
-  document.getElementById("placeholder").style.display="none";
-
   running=true;
-  startBtn.disabled=true;
-  stopBtn.disabled=false;
+  document.getElementById("screen").style.display="none";
+  document.getElementById("camStatus").textContent="AI HAND TRACKING ACTIVE";
 
-  status("SCANNER ACTIVE");
+  score=0;
+  level=1;
+  startLevel();
 
-  processFrame();
+  lastFrame=performance.now();
+  requestAnimationFrame(frame);
+  sendFrames();
 
- }catch(error){
-
-  console.error(error);
-  status("CAMERA ERROR");
-
-  alert("Please allow camera permission.");
+ }catch(e){
+  console.error(e);
+  button.disabled=false;
+  loading.textContent="Camera/model error. Allow camera access and check your internet connection.";
  }
 }
 
-// PROCESS CAMERA FRAMES SEQUENTIALLY
-async function processFrame(){
+async function sendFrames(){
+ if(!running)return;
 
- if(!running || processing)return;
+ const now=performance.now();
 
- processing=true;
+ if(!sending && video.readyState>=2 && now-lastSend>65){
+  sending=true;
+  lastSend=now;
 
- try{
-
-  if(video.readyState>=2){
-   await faceMesh.send({image:video});
+  try{
+   await handsAI.send({image:video});
+  }catch(e){
+   console.error(e);
   }
 
- }catch(error){
-  console.error(error);
-
- }finally{
-
-  processing=false;
-
-  if(running){
-   cameraFrame=setTimeout(processFrame,100);
-  }
+  sending=false;
  }
+
+ setTimeout(sendFrames,25);
 }
 
-// STOP CAMERA
-function stopCamera(){
-
- running=false;
- clearTimeout(cameraFrame);
-
- if(stream){
-  stream.getTracks().forEach(track=>track.stop());
-  stream=null;
- }
-
- video.srcObject=null;
- video.style.display="none";
-
- document.getElementById("placeholder").style.display="grid";
-
- ctx.clearRect(0,0,canvas.width,canvas.height);
-
- startBtn.disabled=false;
- stopBtn.disabled=true;
-
- status("FACE AI READY");
-
- document.getElementById("expression").textContent="WAITING";
- document.getElementById("emoji").textContent="◎";
- document.getElementById("description").textContent=
-  "Waiting for face detection";
-
- document.getElementById("meter").style.width="0%";
- document.getElementById("percentage").textContent="0%";
-}
-
-startBtn.addEventListener("click",startCamera);
-stopBtn.addEventListener("click",stopCamera);
-
-document.addEventListener("visibilitychange",()=>{
- if(document.hidden && running){
-  stopCamera();
- }
-});
-
-loadAI();
+document.getElementById("start").addEventListener("click",startGame);
 
 </script>
 </body>
