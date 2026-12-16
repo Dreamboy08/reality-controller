@@ -3,20 +3,20 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Universal Vision AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expression Explorer AI</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box;margin:0;padding:0}
 
 body{
- margin:0;
- background:#080d1c;
+ background:#080817;
  color:white;
  font-family:Arial,sans-serif;
+ min-height:100vh;
 }
 
 header{
@@ -24,28 +24,31 @@ header{
  display:flex;
  justify-content:space-between;
  align-items:center;
- border-bottom:1px solid #263753;
+ border-bottom:1px solid #28284b;
 }
 
 .logo{
- font-size:24px;
+ font-size:23px;
  font-weight:900;
- color:#55e5ff;
+ color:#58eaff;
+ letter-spacing:1px;
 }
 
-.logo span{color:white}
-.status{font-size:12px;color:#70f5a6}
+.status{
+ color:#74f7bd;
+ font-size:12px;
+}
 
 main{
- max-width:1150px;
+ max-width:1200px;
  margin:30px auto;
  padding:0 18px;
 }
 
 .intro{text-align:center;margin-bottom:25px}
 .intro h1{font-size:clamp(28px,5vw,44px)}
-.intro h1 span{color:#55e5ff}
-.intro p{color:#9eabc3}
+.intro h1 span{color:#62eaff}
+.intro p{color:#9c9cbd;margin-top:10px}
 
 .layout{
  display:grid;
@@ -54,8 +57,8 @@ main{
 }
 
 .panel{
- background:#111b30;
- border:1px solid #263753;
+ background:#13132a;
+ border:1px solid #303052;
  border-radius:18px;
  padding:18px;
 }
@@ -64,20 +67,18 @@ main{
  position:relative;
  width:100%;
  aspect-ratio:4/3;
- overflow:hidden;
- background:#050914;
+ background:#050510;
  border-radius:14px;
+ overflow:hidden;
 }
 
-/* IMPORTANT: NEVER MIRROR THE VIDEO OR CANVAS */
-.camera video,
-.camera canvas{
+video,canvas{
  position:absolute;
  inset:0;
  width:100%;
  height:100%;
  object-fit:fill;
- transform:none !important;
+ transform:none!important;
 }
 
 video{display:none}
@@ -89,87 +90,97 @@ canvas{pointer-events:none}
  display:grid;
  place-items:center;
  text-align:center;
- color:#8294b5;
+ color:#8585ad;
 }
 
 .placeholder b{
  display:block;
- color:#55e5ff;
  font-size:45px;
+ color:#62eaff;
+ margin-bottom:10px;
 }
 
 .actions{
  display:flex;
  gap:10px;
  margin-top:15px;
+ flex-wrap:wrap;
 }
 
 button{
- border:0;
  padding:13px 20px;
+ border:0;
  border-radius:10px;
  font-weight:bold;
  cursor:pointer;
 }
 
-.start{background:#45dafa;color:#071322}
-.stop{background:#26344c;color:white}
-button:disabled{opacity:.4}
+.start{background:#52e7ff;color:#07101c}
+.stop{background:#30304c;color:white}
+button:disabled{opacity:.4;cursor:not-allowed}
 
-.result{
- background:#0b1426;
- border:1px solid #263753;
- border-radius:14px;
- padding:20px;
- margin:12px 0;
- min-height:145px;
-}
-
-.small{
- color:#91a4c2;
+.label{
  font-size:12px;
+ color:#9b9bbc;
  letter-spacing:1px;
 }
 
-.big{
- font-size:clamp(25px,4vw,38px);
- font-weight:900;
- color:#55e5ff;
- margin:15px 0;
- overflow-wrap:anywhere;
+.result{
+ background:#0c1025;
+ border:1px solid #333b68;
+ border-radius:15px;
+ padding:22px;
+ margin:12px 0 20px;
+ text-align:center;
 }
 
-.conf{color:#78f3ae;font-size:13px}
+.expression{
+ font-size:38px;
+ font-weight:900;
+ color:#60eaff;
+ margin:18px 0;
+}
 
-.detectList{
- display:flex;
- flex-wrap:wrap;
- gap:8px;
+.emoji{font-size:45px}
+
+.meter{
+ height:9px;
+ border-radius:20px;
+ background:#282849;
+ overflow:hidden;
  margin-top:12px;
 }
 
-.tag{
- background:#1c2d49;
- border:1px solid #365174;
- border-radius:20px;
- padding:9px 13px;
- font-size:13px;
+.meterFill{
+ height:100%;
+ width:0%;
+ background:linear-gradient(90deg,#735bff,#52eaff);
+ transition:width .2s;
+}
+
+.meterText{
+ display:flex;
+ justify-content:space-between;
+ color:#9999b9;
+ font-size:12px;
+ margin-top:8px;
 }
 
 .history{
  max-height:180px;
  overflow:auto;
- font-size:14px;
- color:#c0cde0;
+ margin-top:12px;
 }
 
 .history div{
- padding:10px 0;
- border-bottom:1px solid #25334c;
+ padding:11px 0;
+ border-bottom:1px solid #292947;
+ font-size:13px;
+ color:#c9c9df;
 }
 
 .info{
- color:#8495b1;
+ color:#8585a7;
  font-size:12px;
  line-height:1.6;
  margin-top:15px;
@@ -177,8 +188,8 @@ button:disabled{opacity:.4}
 
 footer{
  text-align:center;
- color:#62738e;
  padding:25px;
+ color:#737393;
  font-size:12px;
 }
 
@@ -191,15 +202,15 @@ footer{
 <body>
 
 <header>
- <div class="logo">VISION <span>AI</span></div>
- <div class="status" id="status">● LOADING AI</div>
+ <div class="logo">EXPRESSION EXPLORER</div>
+ <div class="status" id="status">● LOADING FACE AI</div>
 </header>
 
 <main>
 
 <section class="intro">
- <h1>See the world with <span>AI.</span></h1>
- <p>Show any everyday object. Let AI try to identify it.</p>
+ <h1>Discover your <span>expressions.</span></h1>
+ <p>Real-time facial landmark tracking and expression estimation.</p>
 </section>
 
 <div class="layout">
@@ -207,111 +218,366 @@ footer{
 <section class="panel">
 
  <div class="camera">
-
   <video id="video" autoplay muted playsinline></video>
-  <canvas id="overlay"></canvas>
+  <canvas id="canvas"></canvas>
 
   <div class="placeholder" id="placeholder">
    <div>
     <b>◎</b>
-    Camera is waiting
-    <br>
-    <small>Start your AI vision system</small>
+    AI FACE SCANNER
+    <br><br>
+    <small>Start the camera to begin</small>
    </div>
   </div>
-
  </div>
 
  <div class="actions">
-  <button class="start" id="start" disabled>START CAMERA</button>
+  <button class="start" id="start" disabled>START SCANNER</button>
   <button class="stop" id="stop" disabled>STOP</button>
  </div>
 
  <p class="info">
-  Show one object at a time for the best results.
-  Keep it visible and use good lighting.
+  Keep your face visible, look towards the camera and use good lighting.
  </p>
 
 </section>
 
 <section class="panel">
 
- <div class="small">MAIN IDENTIFICATION</div>
+ <div class="label">EXPRESSION ANALYSIS</div>
 
  <div class="result">
-  <div class="small">I CAN SEE...</div>
-  <div class="big" id="mainResult">Waiting...</div>
-  <div class="conf" id="confidence">Waiting for camera</div>
+  <div class="emoji" id="emoji">◎</div>
+  <div class="expression" id="expression">WAITING</div>
+  <div class="label" id="description">Waiting for face detection</div>
  </div>
 
- <div class="small">ALL DETECTED OBJECTS</div>
+ <div class="label">EXPRESSION INDICATOR</div>
 
- <div class="detectList" id="objects">
-  <span class="tag">Nothing detected yet</span>
+ <div class="meter">
+  <div class="meterFill" id="meter"></div>
+ </div>
+
+ <div class="meterText">
+  <span>Expression strength</span>
+  <span id="percentage">0%</span>
  </div>
 
  <br>
 
- <div class="small">DETECTION HISTORY</div>
+ <div class="label">FACE TRACKING</div>
+ <div class="history" id="tracking">
+  <div>Waiting for face...</div>
+ </div>
 
+ <br>
+
+ <div class="label">EXPRESSION HISTORY</div>
  <div class="history" id="history">
-  <div>Ready to identify objects.</div>
+  <div>No expressions detected yet.</div>
  </div>
 
  <p class="info">
-  Powered by TensorFlow.js and COCO-SSD.
+  Expression labels are estimates from visible facial movements.
+  They do not reveal a person's actual feelings.
  </p>
 
 </section>
+
 </div>
 </main>
 
-<footer>UNIVERSAL VISION AI · OBJECT RECOGNITION</footer>
+<footer>EXPRESSION EXPLORER · AI FACE LAB</footer>
 
 <script>
-
 const video=document.getElementById("video");
-const canvas=document.getElementById("overlay");
+const canvas=document.getElementById("canvas");
 const ctx=canvas.getContext("2d");
 
 const startBtn=document.getElementById("start");
 const stopBtn=document.getElementById("stop");
 
-let model=null;
+let faceMesh=null;
 let stream=null;
 let running=false;
-let busy=false;
-let timer=null;
-let lastName="";
-let lastTime=0;
+let processing=false;
+let lastExpression="";
+let lastHistoryTime=0;
+let cameraFrame=null;
+let lastResult=null;
 
-function setStatus(text){
- document.getElementById("status").textContent="● "+text;
+const statusEl=document.getElementById("status");
+
+function status(text){
+ statusEl.textContent="● "+text;
 }
 
-// LOAD AI
+// Facial landmark helper
+function distance(a,b){
+ return Math.hypot(a.x-b.x,a.y-b.y);
+}
+
+// Calculate approximate facial features
+function analyseFace(points){
+
+ const leftMouth=points[61];
+ const rightMouth=points[291];
+ const upperLip=points[13];
+ const lowerLip=points[14];
+
+ const mouthWidth=distance(leftMouth,rightMouth);
+ const mouthHeight=distance(upperLip,lowerLip);
+
+ const leftCorner=points[61];
+ const rightCorner=points[291];
+ const nose=points[1];
+
+ const smileLeft=leftCorner.y;
+ const smileRight=rightCorner.y;
+ const smileAverage=(smileLeft+smileRight)/2;
+
+ const mouthOpen=mouthHeight/(mouthWidth||0.001);
+
+ const browLeft=points[105];
+ const browRight=points[334];
+ const eyeLeft=points[159];
+ const eyeRight=points[386];
+
+ const eyeOpenLeft=distance(points[159],points[145]);
+ const eyeOpenRight=distance(points[386],points[374]);
+
+ const eyeWidthLeft=distance(points[33],points[133]);
+ const eyeWidthRight=distance(points[362],points[263]);
+
+ const eyeRatio=(
+  eyeOpenLeft/(eyeWidthLeft||0.001)+
+  eyeOpenRight/(eyeWidthRight||0.001)
+ )/2;
+
+ const browDistance=(
+  distance(browLeft,eyeLeft)+
+  distance(browRight,eyeRight)
+ )/2;
+
+ const noseToMouth=distance(nose,points[13]);
+
+ // Heuristic expression estimation
+ let expression="NEUTRAL";
+ let emoji="😐";
+ let strength=55;
+ let explanation="Relaxed facial features";
+
+ if(mouthOpen>0.32 && eyeRatio>0.20){
+  expression="SURPRISED";
+  emoji="😮";
+  strength=Math.min(95,65+mouthOpen*45);
+  explanation="Open-mouth and eye features detected";
+ }
+ else if(
+  smileAverage < points[13].y-0.015 &&
+  mouthWidth>0.22
+ ){
+  expression="HAPPY";
+  emoji="😊";
+  strength=75;
+  explanation="Smile-like mouth movement detected";
+ }
+ else if(
+  smileAverage > points[13].y+0.025
+ ){
+  expression="SAD-LOOKING";
+  emoji="🙁";
+  strength=65;
+  explanation="Downturned mouth-like features detected";
+ }
+ else if(browDistance<0.045 && eyeRatio<0.18){
+  expression="ANGRY-LOOKING";
+  emoji="😠";
+  strength=65;
+  explanation="Narrowed eyes and brow features detected";
+ }
+
+ return {
+  expression,
+  emoji,
+  strength:Math.round(strength),
+  explanation
+ };
+}
+
+// Draw face landmarks and connections
+function drawFace(points){
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ // Face outline
+ const outline=[
+  10,338,297,332,284,251,389,356,454,
+  323,361,288,397,365,379,378,400,377,
+  152,148,176,149,150,136,172,58,132,
+  93,234,127,162,21,54,103,67,109
+ ];
+
+ ctx.beginPath();
+
+ outline.forEach((index,i)=>{
+  const p=points[index];
+  const x=p.x*canvas.width;
+  const y=p.y*canvas.height;
+
+  if(i===0)ctx.moveTo(x,y);
+  else ctx.lineTo(x,y);
+ });
+
+ ctx.closePath();
+ ctx.strokeStyle="#54eaff";
+ ctx.lineWidth=2;
+ ctx.stroke();
+
+ // Eye, eyebrow and mouth landmarks
+ const important=[
+  33,133,159,145,362,263,386,374,
+  61,291,13,14,70,105,334,300,1
+ ];
+
+ important.forEach(index=>{
+  const p=points[index];
+
+  ctx.beginPath();
+  ctx.arc(
+   p.x*canvas.width,
+   p.y*canvas.height,
+   2.5,0,Math.PI*2
+  );
+
+  ctx.fillStyle="#d46bff";
+  ctx.fill();
+ });
+}
+
+// Update expression history
+function updateHistory(name){
+
+ const now=Date.now();
+
+ if(name===lastExpression && now-lastHistoryTime<4000){
+  return;
+ }
+
+ lastExpression=name;
+ lastHistoryTime=now;
+
+ const item=document.createElement("div");
+
+ item.textContent=
+  "✦ "+name+" · "+new Date().toLocaleTimeString();
+
+ const history=document.getElementById("history");
+
+ history.prepend(item);
+
+ while(history.children.length>10){
+  history.lastChild.remove();
+ }
+}
+
+// Handle AI result
+function onResults(results){
+
+ if(!running)return;
+
+ if(!canvas.width || !canvas.height){
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+ }
+
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ if(!results.multiFaceLandmarks ||
+    results.multiFaceLandmarks.length===0){
+
+  document.getElementById("expression").textContent="NO FACE";
+  document.getElementById("emoji").textContent="◎";
+  document.getElementById("description").textContent=
+   "Move into the camera view";
+
+  document.getElementById("tracking").innerHTML=
+   "<div>No face detected</div>";
+
+  document.getElementById("meter").style.width="0%";
+  document.getElementById("percentage").textContent="0%";
+
+  return;
+ }
+
+ const points=results.multiFaceLandmarks[0];
+
+ drawFace(points);
+
+ const data=analyseFace(points);
+
+ document.getElementById("expression").textContent=
+  data.expression;
+
+ document.getElementById("emoji").textContent=data.emoji;
+
+ document.getElementById("description").textContent=
+  data.explanation;
+
+ document.getElementById("meter").style.width=
+  data.strength+"%";
+
+ document.getElementById("percentage").textContent=
+  data.strength+"%";
+
+ document.getElementById("tracking").innerHTML=
+  "<div>✓ Face landmarks detected</div>"+
+  "<div>✓ Eye and mouth tracking active</div>"+
+  "<div>✓ Facial outline tracked</div>";
+
+ updateHistory(data.expression);
+}
+
+// LOAD FACE MESH
 async function loadAI(){
+
  try{
-  setStatus("LOADING AI");
 
-  await tf.ready();
+  status("LOADING FACE MODEL");
 
-  model=await cocoSsd.load({
-   base:"lite_mobilenet_v2"
+  faceMesh=new FaceMesh({
+   locateFile:(file)=>
+    "https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/"+file
   });
 
-  setStatus("AI READY");
+  faceMesh.setOptions({
+   maxNumFaces:1,
+   refineLandmarks:false,
+   minDetectionConfidence:0.65,
+   minTrackingConfidence:0.65
+  });
+
+  faceMesh.onResults(onResults);
+
+  await faceMesh.initialize();
+
+  status("FACE AI READY");
   startBtn.disabled=false;
 
  }catch(error){
+
   console.error(error);
-  setStatus("AI LOAD ERROR");
+  status("MODEL ERROR");
+
+  document.getElementById("description").textContent=
+   "Could not load AI model. Check internet.";
  }
 }
 
 // START CAMERA
 async function startCamera(){
- if(!model || running)return;
+
+ if(!faceMesh || running)return;
 
  try{
 
@@ -338,14 +604,42 @@ async function startCamera(){
   startBtn.disabled=true;
   stopBtn.disabled=false;
 
-  setStatus("CAMERA ACTIVE");
+  status("SCANNER ACTIVE");
 
-  detectLoop();
+  processFrame();
+
+ }catch(error){
+
+  console.error(error);
+  status("CAMERA ERROR");
+
+  alert("Please allow camera permission.");
+ }
+}
+
+// PROCESS CAMERA FRAMES SEQUENTIALLY
+async function processFrame(){
+
+ if(!running || processing)return;
+
+ processing=true;
+
+ try{
+
+  if(video.readyState>=2){
+   await faceMesh.send({image:video});
+  }
 
  }catch(error){
   console.error(error);
-  setStatus("CAMERA ACCESS DENIED");
-  alert("Please allow camera permission.");
+
+ }finally{
+
+  processing=false;
+
+  if(running){
+   cameraFrame=setTimeout(processFrame,100);
+  }
  }
 }
 
@@ -353,7 +647,7 @@ async function startCamera(){
 function stopCamera(){
 
  running=false;
- clearTimeout(timer);
+ clearTimeout(cameraFrame);
 
  if(stream){
   stream.getTracks().forEach(track=>track.stop());
@@ -370,148 +664,15 @@ function stopCamera(){
  startBtn.disabled=false;
  stopBtn.disabled=true;
 
- setStatus("AI READY");
+ status("FACE AI READY");
 
- document.getElementById("mainResult").textContent="Camera stopped";
- document.getElementById("confidence").textContent="Start again to identify";
-}
+ document.getElementById("expression").textContent="WAITING";
+ document.getElementById("emoji").textContent="◎";
+ document.getElementById("description").textContent=
+  "Waiting for face detection";
 
-// DRAW NORMAL, READABLE LABELS
-function drawObjects(predictions){
-
- ctx.clearRect(0,0,canvas.width,canvas.height);
-
- predictions.forEach(obj=>{
-
-  const [x,y,w,h]=obj.bbox;
-
-  ctx.strokeStyle="#42eaff";
-  ctx.lineWidth=3;
-  ctx.strokeRect(x,y,w,h);
-
-  const label=
-   obj.class.toUpperCase()+" "+Math.round(obj.score*100)+"%";
-
-  ctx.font="bold 16px Arial";
-
-  const labelWidth=ctx.measureText(label).width+16;
-  const labelY=Math.max(0,y-29);
-
-  ctx.fillStyle="#087f9e";
-  ctx.fillRect(x,labelY,labelWidth,29);
-
-  ctx.fillStyle="#ffffff";
-
-  // Text is drawn normally, never flipped
-  ctx.save();
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.fillText(label,x+8,Math.max(19,y-9));
-  ctx.restore();
-
- });
-}
-
-// SHOW OBJECT LIST
-function showObjects(predictions){
-
- const container=document.getElementById("objects");
- container.innerHTML="";
-
- const names=[...new Set(predictions.map(p=>p.class))];
-
- if(!names.length){
-  container.innerHTML='<span class="tag">No object detected</span>';
-  return;
- }
-
- names.forEach(name=>{
-  const tag=document.createElement("span");
-  tag.className="tag";
-  tag.textContent=name.toUpperCase();
-  container.appendChild(tag);
- });
-}
-
-// HISTORY
-function addHistory(name){
-
- const now=Date.now();
-
- if(name===lastName && now-lastTime<5000)return;
-
- lastName=name;
- lastTime=now;
-
- const history=document.getElementById("history");
- const item=document.createElement("div");
-
- item.textContent="✦ "+name+" · "+new Date().toLocaleTimeString();
-
- history.prepend(item);
-
- while(history.children.length>10){
-  history.lastChild.remove();
- }
-}
-
-// DISPLAY MAIN RESULT
-function showResult(predictions){
-
- if(!predictions.length){
-
-  document.getElementById("mainResult").textContent="Looking...";
-  document.getElementById("confidence").textContent=
-   "Show an object clearly";
-
-  return;
- }
-
- const best=predictions.reduce((a,b)=>
-  a.score>b.score?a:b
- );
-
- document.getElementById("mainResult").textContent=
-  best.class.toUpperCase();
-
- document.getElementById("confidence").textContent=
-  "AI confidence: "+Math.round(best.score*100)+"%";
-
- addHistory(best.class);
-}
-
-// MAIN DETECTION LOOP
-async function detectLoop(){
-
- if(!running || busy)return;
-
- busy=true;
-
- try{
-
-  if(video.readyState>=2){
-
-   const predictions=await model.detect(video,5,0.40);
-
-   if(!running)return;
-
-   drawObjects(predictions);
-   showObjects(predictions);
-   showResult(predictions);
-
-  }
-
- }catch(error){
-  console.error(error);
-
- }finally{
-
-  busy=false;
-
-  if(running){
-   timer=setTimeout(detectLoop,450);
-  }
-
- }
+ document.getElementById("meter").style.width="0%";
+ document.getElementById("percentage").textContent="0%";
 }
 
 startBtn.addEventListener("click",startCamera);
