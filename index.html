@@ -3,104 +3,223 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Universal Vision AI - Smooth Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Vision AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#080d1c;color:white;
- font-family:Arial,sans-serif;min-height:100vh
+ margin:0;
+ background:#080d1c;
+ color:white;
+ font-family:Arial,sans-serif;
 }
+
 header{
- padding:20px 6%;display:flex;
- justify-content:space-between;align-items:center;
- border-bottom:1px solid #202b43
+ padding:20px 6%;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #263753;
 }
-.logo{font-size:23px;font-weight:900;color:#52e5ff}
+
+.logo{
+ font-size:24px;
+ font-weight:900;
+ color:#55e5ff;
+}
+
 .logo span{color:white}
-.status{color:#70f5a6;font-size:12px}
-main{max-width:1150px;margin:30px auto;padding:0 18px}
+.status{font-size:12px;color:#70f5a6}
+
+main{
+ max-width:1150px;
+ margin:30px auto;
+ padding:0 18px;
+}
+
 .intro{text-align:center;margin-bottom:25px}
-.intro h1{font-size:clamp(28px,5vw,44px);margin:10px}
+.intro h1{font-size:clamp(28px,5vw,44px)}
 .intro h1 span{color:#55e5ff}
 .intro p{color:#9eabc3}
-.layout{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
+
+.layout{
+ display:grid;
+ grid-template-columns:1.5fr 1fr;
+ gap:20px;
+}
+
 .panel{
- background:#111b30;border:1px solid #263753;
- border-radius:18px;padding:18px
+ background:#111b30;
+ border:1px solid #263753;
+ border-radius:18px;
+ padding:18px;
 }
+
 .camera{
- position:relative;background:#050914;
- border-radius:14px;overflow:hidden;aspect-ratio:4/3
+ position:relative;
+ width:100%;
+ aspect-ratio:4/3;
+ overflow:hidden;
+ background:#050914;
+ border-radius:14px;
 }
-video,canvas{
- position:absolute;width:100%;height:100%;
- object-fit:fill;transform:none
+
+/* IMPORTANT: NEVER MIRROR THE VIDEO OR CANVAS */
+.camera video,
+.camera canvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:fill;
+ transform:none !important;
 }
+
 video{display:none}
-#overlay{pointer-events:none}
+canvas{pointer-events:none}
+
 .placeholder{
- position:absolute;inset:0;display:grid;
- place-items:center;text-align:center;color:#8294b5
+ position:absolute;
+ inset:0;
+ display:grid;
+ place-items:center;
+ text-align:center;
+ color:#8294b5;
 }
-.placeholder b{display:block;color:#55e5ff;font-size:42px}
-.actions{display:flex;gap:10px;margin-top:15px}
+
+.placeholder b{
+ display:block;
+ color:#55e5ff;
+ font-size:45px;
+}
+
+.actions{
+ display:flex;
+ gap:10px;
+ margin-top:15px;
+}
+
 button{
- border:0;padding:13px 20px;border-radius:10px;
- font-weight:bold;cursor:pointer
+ border:0;
+ padding:13px 20px;
+ border-radius:10px;
+ font-weight:bold;
+ cursor:pointer;
 }
+
 .start{background:#45dafa;color:#071322}
 .stop{background:#26344c;color:white}
-button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled{opacity:.4}
+
 .result{
- background:#0b1426;border:1px solid #263753;
- border-radius:14px;padding:20px;margin:12px 0;
- min-height:140px
+ background:#0b1426;
+ border:1px solid #263753;
+ border-radius:14px;
+ padding:20px;
+ margin:12px 0;
+ min-height:145px;
 }
-.small{color:#91a4c2;font-size:12px;letter-spacing:1px}
+
+.small{
+ color:#91a4c2;
+ font-size:12px;
+ letter-spacing:1px;
+}
+
 .big{
- font-size:clamp(25px,4vw,38px);font-weight:900;
- color:#55e5ff;margin:12px 0;overflow-wrap:anywhere
+ font-size:clamp(25px,4vw,38px);
+ font-weight:900;
+ color:#55e5ff;
+ margin:15px 0;
+ overflow-wrap:anywhere;
 }
+
 .conf{color:#78f3ae;font-size:13px}
-.detectList{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.tag{
- background:#1c2d49;border:1px solid #365174;
- border-radius:20px;padding:8px 12px;font-size:13px
+
+.detectList{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin-top:12px;
 }
-.history{max-height:180px;overflow:auto;color:#c0cde0;font-size:14px}
-.history div{padding:9px 0;border-bottom:1px solid #25334c}
-.info{color:#8495b1;font-size:12px;line-height:1.6;margin-top:15px}
-footer{text-align:center;color:#62738e;padding:25px;font-size:12px}
-@media(max-width:750px){.layout{grid-template-columns:1fr}}
+
+.tag{
+ background:#1c2d49;
+ border:1px solid #365174;
+ border-radius:20px;
+ padding:9px 13px;
+ font-size:13px;
+}
+
+.history{
+ max-height:180px;
+ overflow:auto;
+ font-size:14px;
+ color:#c0cde0;
+}
+
+.history div{
+ padding:10px 0;
+ border-bottom:1px solid #25334c;
+}
+
+.info{
+ color:#8495b1;
+ font-size:12px;
+ line-height:1.6;
+ margin-top:15px;
+}
+
+footer{
+ text-align:center;
+ color:#62738e;
+ padding:25px;
+ font-size:12px;
+}
+
+@media(max-width:750px){
+ .layout{grid-template-columns:1fr}
+}
 </style>
 </head>
 
 <body>
+
 <header>
- <div class="logo">VISION<span> AI</span></div>
+ <div class="logo">VISION <span>AI</span></div>
  <div class="status" id="status">● LOADING AI</div>
 </header>
 
 <main>
+
 <section class="intro">
  <h1>See the world with <span>AI.</span></h1>
- <p>Show an object or shape. Let artificial intelligence identify it.</p>
+ <p>Show any everyday object. Let AI try to identify it.</p>
 </section>
 
 <div class="layout">
+
 <section class="panel">
+
  <div class="camera">
+
   <video id="video" autoplay muted playsinline></video>
   <canvas id="overlay"></canvas>
+
   <div class="placeholder" id="placeholder">
-   <div><b>◎</b>Camera is waiting<br>
-   <small>Start your AI vision system</small></div>
+   <div>
+    <b>◎</b>
+    Camera is waiting
+    <br>
+    <small>Start your AI vision system</small>
+   </div>
   </div>
+
  </div>
 
  <div class="actions">
@@ -108,11 +227,17 @@ footer{text-align:center;color:#62738e;padding:25px;font-size:12px}
   <button class="stop" id="stop" disabled>STOP</button>
  </div>
 
- <p class="info">Keep objects clearly visible and use good lighting.</p>
+ <p class="info">
+  Show one object at a time for the best results.
+  Keep it visible and use good lighting.
+ </p>
+
 </section>
 
 <section class="panel">
+
  <div class="small">MAIN IDENTIFICATION</div>
+
  <div class="result">
   <div class="small">I CAN SEE...</div>
   <div class="big" id="mainResult">Waiting...</div>
@@ -120,27 +245,35 @@ footer{text-align:center;color:#62738e;padding:25px;font-size:12px}
  </div>
 
  <div class="small">ALL DETECTED OBJECTS</div>
+
  <div class="detectList" id="objects">
   <span class="tag">Nothing detected yet</span>
  </div>
 
  <br>
+
  <div class="small">DETECTION HISTORY</div>
+
  <div class="history" id="history">
   <div>Ready to identify objects.</div>
  </div>
 
- <p class="info">Optimised live object and geometric shape recognition.</p>
+ <p class="info">
+  Powered by TensorFlow.js and COCO-SSD.
+ </p>
+
 </section>
 </div>
 </main>
 
-<footer>UNIVERSAL VISION AI · SMOOTH EDITION</footer>
+<footer>UNIVERSAL VISION AI · OBJECT RECOGNITION</footer>
 
 <script>
+
 const video=document.getElementById("video");
 const canvas=document.getElementById("overlay");
 const ctx=canvas.getContext("2d");
+
 const startBtn=document.getElementById("start");
 const stopBtn=document.getElementById("stop");
 
@@ -148,29 +281,18 @@ let model=null;
 let stream=null;
 let running=false;
 let busy=false;
-let cvReady=false;
-let lastShapeTime=0;
-let lastHistoryName="";
-let lastHistoryTime=0;
-let lastShape=null;
-let latestPredictions=[];
-let loopTimer=null;
+let timer=null;
+let lastName="";
+let lastTime=0;
 
-const shapeCanvas=document.createElement("canvas");
-shapeCanvas.width=240;
-shapeCanvas.height=180;
-const shapeCtx=shapeCanvas.getContext("2d",{
- willReadFrequently:true
-});
-
-function status(s){
- document.getElementById("status").textContent="● "+s;
+function setStatus(text){
+ document.getElementById("status").textContent="● "+text;
 }
 
-// LOAD AI MODEL
+// LOAD AI
 async function loadAI(){
  try{
-  status("LOADING AI");
+  setStatus("LOADING AI");
 
   await tf.ready();
 
@@ -178,48 +300,28 @@ async function loadAI(){
    base:"lite_mobilenet_v2"
   });
 
-  status("AI READY");
+  setStatus("AI READY");
   startBtn.disabled=false;
 
- }catch(e){
-  console.error(e);
-  status("MODEL ERROR");
-  document.getElementById("mainResult").textContent="AI error";
+ }catch(error){
+  console.error(error);
+  setStatus("AI LOAD ERROR");
  }
 }
 
-// LOAD SHAPE ENGINE IN BACKGROUND
-function loadShapeEngine(){
- const script=document.createElement("script");
- script.src="https://docs.opencv.org/4.x/opencv.js";
-
- script.onload=()=>{
-  if(window.cv && window.cv.Mat){
-   cvReady=true;
-  }else if(window.cv){
-   window.cv.onRuntimeInitialized=()=>{
-    cvReady=true;
-   };
-  }
- };
-
- script.onerror=()=>console.log("Shape engine unavailable");
- document.head.appendChild(script);
-}
-
-// CAMERA
+// START CAMERA
 async function startCamera(){
  if(!model || running)return;
 
  try{
+
   stream=await navigator.mediaDevices.getUserMedia({
+   audio:false,
    video:{
-    facingMode:"user",
     width:{ideal:480},
     height:{ideal:360},
-    frameRate:{ideal:20,max:24}
-   },
-   audio:false
+    frameRate:{ideal:15,max:20}
+   }
   });
 
   video.srcObject=stream;
@@ -229,31 +331,32 @@ async function startCamera(){
   canvas.height=video.videoHeight;
 
   video.style.display="block";
+
   document.getElementById("placeholder").style.display="none";
 
   running=true;
   startBtn.disabled=true;
   stopBtn.disabled=false;
 
-  lastShape=null;
-  lastShapeTime=0;
+  setStatus("CAMERA ACTIVE");
 
-  status("CAMERA ACTIVE");
   detectLoop();
 
- }catch(e){
-  console.error(e);
-  status("CAMERA ACCESS DENIED");
+ }catch(error){
+  console.error(error);
+  setStatus("CAMERA ACCESS DENIED");
   alert("Please allow camera permission.");
  }
 }
 
+// STOP CAMERA
 function stopCamera(){
+
  running=false;
- clearTimeout(loopTimer);
+ clearTimeout(timer);
 
  if(stream){
-  stream.getTracks().forEach(t=>t.stop());
+  stream.getTracks().forEach(track=>track.stop());
   stream=null;
  }
 
@@ -267,162 +370,83 @@ function stopCamera(){
  startBtn.disabled=false;
  stopBtn.disabled=true;
 
- status("AI READY");
+ setStatus("AI READY");
 
  document.getElementById("mainResult").textContent="Camera stopped";
  document.getElementById("confidence").textContent="Start again to identify";
 }
 
-// DRAW DETECTION BOXES
-function drawBoxes(predictions){
+// DRAW NORMAL, READABLE LABELS
+function drawObjects(predictions){
+
  ctx.clearRect(0,0,canvas.width,canvas.height);
 
  predictions.forEach(obj=>{
+
   const [x,y,w,h]=obj.bbox;
 
   ctx.strokeStyle="#42eaff";
   ctx.lineWidth=3;
   ctx.strokeRect(x,y,w,h);
 
-  const label=obj.class+" "+Math.round(obj.score*100)+"%";
+  const label=
+   obj.class.toUpperCase()+" "+Math.round(obj.score*100)+"%";
+
   ctx.font="bold 16px Arial";
 
-  const labelWidth=ctx.measureText(label).width+14;
-  const labelY=Math.max(0,y-27);
+  const labelWidth=ctx.measureText(label).width+16;
+  const labelY=Math.max(0,y-29);
 
   ctx.fillStyle="#087f9e";
-  ctx.fillRect(x,labelY,labelWidth,27);
+  ctx.fillRect(x,labelY,labelWidth,29);
 
-  ctx.fillStyle="white";
-  ctx.fillText(label,x+7,Math.max(18,y-8));
+  ctx.fillStyle="#ffffff";
+
+  // Text is drawn normally, never flipped
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillText(label,x+8,Math.max(19,y-9));
+  ctx.restore();
+
  });
 }
 
-// SHAPE DETECTION - RUNS ONLY ONCE PER SECOND
-function detectShape(){
- if(!cvReady || !window.cv || video.readyState<2)return null;
+// SHOW OBJECT LIST
+function showObjects(predictions){
 
- let src,gray,blurred,binary,contours,hierarchy;
-
- try{
-  shapeCtx.drawImage(video,0,0,240,180);
-
-  src=cv.imread(shapeCanvas);
-  gray=new cv.Mat();
-  blurred=new cv.Mat();
-  binary=new cv.Mat();
-  contours=new cv.MatVector();
-  hierarchy=new cv.Mat();
-
-  cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
-  cv.GaussianBlur(gray,blurred,new cv.Size(5,5),0);
-
-  cv.threshold(
-   blurred,binary,0,255,
-   cv.THRESH_BINARY_INV+cv.THRESH_OTSU
-  );
-
-  cv.findContours(
-   binary,contours,hierarchy,
-   cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE
-  );
-
-  let best=null;
-  let bestArea=0;
-
-  for(let i=0;i<contours.size();i++){
-   let contour=contours.get(i);
-   let approx=null;
-
-   try{
-    const area=cv.contourArea(contour);
-    if(area<800 || area>35000)continue;
-
-    const perimeter=cv.arcLength(contour,true);
-    approx=new cv.Mat();
-
-    cv.approxPolyDP(
-     contour,approx,0.035*perimeter,true
-    );
-
-    const points=approx.rows;
-    const rect=cv.boundingRect(contour);
-    const ratio=rect.width/rect.height;
-    let name="";
-
-    if(points===3)name="Triangle";
-    else if(points===4){
-     name=(ratio>0.85 && ratio<1.15)
-      ?"Square":"Rectangle";
-    }
-    else if(points===5)name="Pentagon";
-    else if(points===6)name="Hexagon";
-    else if(points>=7){
-     const circularity=(4*Math.PI*area)/(perimeter*perimeter);
-     name=circularity>0.78?"Circle":
-          ratio>1.25?"Oval":"Round shape";
-    }
-
-    if(name && area>bestArea){
-     bestArea=area;
-     best={name,area};
-    }
-   }finally{
-    if(approx)approx.delete();
-    contour.delete();
-   }
-  }
-
-  return best;
-
- }catch(e){
-  console.log("Shape detection:",e);
-  return null;
-
- }finally{
-  [src,gray,blurred,binary,contours,hierarchy].forEach(m=>{
-   if(m && !m.isDeleted())m.delete();
-  });
- }
-}
-
-// UPDATE OBJECT LIST
-function showObjects(predictions,shape){
- const box=document.getElementById("objects");
- box.innerHTML="";
+ const container=document.getElementById("objects");
+ container.innerHTML="";
 
  const names=[...new Set(predictions.map(p=>p.class))];
 
- if(shape && !names.includes(shape.name)){
-  names.push(shape.name);
- }
-
- if(names.length===0){
-  box.innerHTML='<span class="tag">No clear object found</span>';
+ if(!names.length){
+  container.innerHTML='<span class="tag">No object detected</span>';
   return;
  }
 
  names.forEach(name=>{
   const tag=document.createElement("span");
   tag.className="tag";
-  tag.textContent=name;
-  box.appendChild(tag);
+  tag.textContent=name.toUpperCase();
+  container.appendChild(tag);
  });
 }
 
 // HISTORY
 function addHistory(name){
+
  const now=Date.now();
 
- if(name===lastHistoryName && now-lastHistoryTime<5000)return;
+ if(name===lastName && now-lastTime<5000)return;
 
- lastHistoryName=name;
- lastHistoryTime=now;
+ lastName=name;
+ lastTime=now;
 
  const history=document.getElementById("history");
  const item=document.createElement("div");
 
  item.textContent="✦ "+name+" · "+new Date().toLocaleTimeString();
+
  history.prepend(item);
 
  while(history.children.length>10){
@@ -430,77 +454,63 @@ function addHistory(name){
  }
 }
 
-// DISPLAY RESULT
-function updateResult(predictions,shape){
- let primary=null;
+// DISPLAY MAIN RESULT
+function showResult(predictions){
 
- if(predictions.length){
-  primary=predictions.reduce((a,b)=>a.score>b.score?a:b);
- }
+ if(!predictions.length){
 
- if(primary){
-  document.getElementById("mainResult").textContent=
-   primary.class.toUpperCase();
-
-  document.getElementById("confidence").textContent=
-   "AI confidence: "+Math.round(primary.score*100)+"%";
-
-  addHistory(primary.class);
-
- }else if(shape){
-  document.getElementById("mainResult").textContent=
-   shape.name.toUpperCase();
-
-  document.getElementById("confidence").textContent=
-   "Geometric shape detected";
-
-  addHistory(shape.name);
-
- }else{
   document.getElementById("mainResult").textContent="Looking...";
   document.getElementById("confidence").textContent=
-   "Show a clear object or shape";
+   "Show an object clearly";
+
+  return;
  }
+
+ const best=predictions.reduce((a,b)=>
+  a.score>b.score?a:b
+ );
+
+ document.getElementById("mainResult").textContent=
+  best.class.toUpperCase();
+
+ document.getElementById("confidence").textContent=
+  "AI confidence: "+Math.round(best.score*100)+"%";
+
+ addHistory(best.class);
 }
 
-// MAIN LOOP
+// MAIN DETECTION LOOP
 async function detectLoop(){
+
  if(!running || busy)return;
 
  busy=true;
 
  try{
+
   if(video.readyState>=2){
 
-   // AI OBJECT DETECTION
-   const predictions=await model.detect(video,5,0.50);
+   const predictions=await model.detect(video,5,0.40);
 
    if(!running)return;
 
-   latestPredictions=predictions;
+   drawObjects(predictions);
+   showObjects(predictions);
+   showResult(predictions);
 
-   // SHAPE DETECTION ONLY EVERY 1000 MS
-   const now=Date.now();
-
-   if(now-lastShapeTime>1000){
-    lastShapeTime=now;
-    lastShape=detectShape();
-   }
-
-   drawBoxes(predictions);
-   showObjects(predictions,lastShape);
-   updateResult(predictions,lastShape);
   }
 
- }catch(e){
-  console.error(e);
+ }catch(error){
+  console.error(error);
 
  }finally{
+
   busy=false;
 
   if(running){
-   loopTimer=setTimeout(detectLoop,350);
+   timer=setTimeout(detectLoop,450);
   }
+
  }
 }
 
@@ -508,11 +518,12 @@ startBtn.addEventListener("click",startCamera);
 stopBtn.addEventListener("click",stopCamera);
 
 document.addEventListener("visibilitychange",()=>{
- if(document.hidden && running)stopCamera();
+ if(document.hidden && running){
+  stopCamera();
+ }
 });
 
 loadAI();
-loadShapeEngine();
 
 </script>
 </body>
