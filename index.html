@@ -1,140 +1,73 @@
- 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LASER ESCAPE</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
-
+<title>ENERGY THIEF</title>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#050611;color:white;
- font-family:Arial,sans-serif;overflow:hidden;
-}
+body{margin:0;background:#050511;color:white;font-family:Arial;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%}
 #video{display:none}
-.top{
- position:fixed;top:15px;left:18px;right:18px;
- display:flex;justify-content:space-between;
- align-items:center;z-index:2;pointer-events:none;
-}
-.logo{
- font-size:clamp(17px,3vw,27px);font-weight:900;
- color:#ff536c;letter-spacing:3px;
- text-shadow:0 0 20px #ff174d;
-}
-.stats{display:flex;gap:9px}
-.stat{
- background:#15172be8;border:1px solid #4a294b;
- padding:9px 13px;border-radius:10px;
- color:#ffc4d0;font-size:12px;
-}
+.top{position:fixed;top:15px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
+.logo{font-size:clamp(17px,3vw,27px);font-weight:900;letter-spacing:3px;color:#9a7cff;text-shadow:0 0 20px #8c42ff}
+.stats{display:flex;gap:8px}
+.stat{background:#15132be8;border:1px solid #514078;padding:9px 12px;border-radius:10px;font-size:12px;color:#d7caff}
 .stat b{color:white}
-#cameraBox{
- position:fixed;bottom:18px;right:18px;
- width:150px;aspect-ratio:4/3;
- border:2px solid #ff536c;border-radius:12px;
- overflow:hidden;background:#111;z-index:3;
- box-shadow:0 0 20px #ff174d66;
-}
-#cameraBox video{
- width:100%;height:100%;object-fit:cover;
- transform:scaleX(-1);
-}
-#cameraLabel{
- position:absolute;bottom:0;left:0;right:0;
- background:#0009;font-size:10px;
- text-align:center;padding:5px;
-}
-#message{
- position:fixed;top:23%;left:0;right:0;
- text-align:center;font-size:clamp(25px,5vw,42px);
- font-weight:900;color:#ff647f;
- text-shadow:0 0 22px #ff174d;
- pointer-events:none;z-index:2;
-}
-#instructions{
- position:fixed;bottom:20px;left:20px;
- color:#b5b9d4;font-size:12px;
- line-height:1.8;z-index:2;
-}
-#screen{
- position:fixed;inset:0;z-index:5;
- display:flex;align-items:center;justify-content:center;
- background:radial-gradient(ellipse,#28102b,#050611);
- padding:15px;text-align:center;
-}
-.card{
- width:min(500px,95vw);padding:35px 25px;
- border:1px solid #81334e;border-radius:22px;
- background:#131326f5;
- box-shadow:0 0 60px #ff174d33;
-}
-h1{
- font-size:clamp(40px,8vw,65px);
- margin:0;color:#ff617e;
- text-shadow:0 0 25px #ff174d;
-}
-.card p{color:#c2c5dc;line-height:1.7}
-button{
- padding:15px 30px;border:0;border-radius:10px;
- background:linear-gradient(90deg,#ff315d,#ff8b50);
- color:white;font-weight:900;font-size:15px;
- cursor:pointer;margin-top:15px;
-}
+#previewBox{position:fixed;bottom:18px;right:18px;width:145px;aspect-ratio:4/3;border:2px solid #9868ff;border-radius:12px;overflow:hidden;z-index:3;background:#111;box-shadow:0 0 20px #8d52ff66}
+#preview{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#previewLabel{position:absolute;bottom:0;left:0;right:0;text-align:center;background:#0009;padding:5px;font-size:10px}
+#message{position:fixed;top:22%;left:0;right:0;text-align:center;font-size:clamp(25px,5vw,42px);font-weight:900;color:#b69aff;text-shadow:0 0 25px #9b50ff;pointer-events:none;z-index:2}
+.bottom{position:fixed;bottom:20px;left:18px;color:#b8b2d3;font-size:12px;line-height:1.8;pointer-events:none}
+#screen{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#241348,#050511);padding:15px;text-align:center}
+.card{width:min(510px,95vw);padding:35px 25px;border:1px solid #6846a6;border-radius:23px;background:#121226f5;box-shadow:0 0 65px #8045ff44}
+h1{font-size:clamp(38px,8vw,64px);margin:0;color:#ad8aff;text-shadow:0 0 25px #9b50ff}
+.card p{color:#c5bddf;line-height:1.7}
+button{padding:15px 30px;border:0;border-radius:10px;background:linear-gradient(90deg,#8a4dff,#36dfff);color:white;font-weight:900;font-size:15px;cursor:pointer;margin-top:15px}
 #loading{font-size:12px;color:#aaa}
-@media(max-width:600px){
- .stat{padding:7px;font-size:10px}
- #cameraBox{width:105px}
- #instructions{font-size:10px}
-}
+@media(max-width:600px){.stat{padding:7px;font-size:10px}#previewBox{width:105px}}
 </style>
 </head>
-
 <body>
 <canvas id="game"></canvas>
 <video id="video" autoplay muted playsinline></video>
 
 <div class="top">
- <div class="logo">LASER ESCAPE</div>
+ <div class="logo">ENERGY THIEF</div>
  <div class="stats">
   <div class="stat">LEVEL <b id="level">1</b></div>
-  <div class="stat">SCORE <b id="score">0</b></div>
-  <div class="stat">LIVES <b id="lives">3</b></div>
+  <div class="stat">ENERGY <b id="score">0</b></div>
+  <div class="stat">POWER <b id="power">0%</b></div>
  </div>
 </div>
 
 <div id="message"></div>
-
-<div id="instructions">
- MOVE LEFT / RIGHT : DODGE<br>
- DUCK : AVOID LOW LASERS<br>
- COLLECT : ENERGY ORBS
+<div class="bottom">
+ PINCH: STEAL ENERGY<br>
+ HOLD: CHARGE POWER<br>
+ RELEASE: ENERGY BLAST<br>
+ BOTH HANDS: MEGA BLAST
 </div>
 
-<div id="cameraBox">
+<div id="previewBox">
  <video id="preview" autoplay muted playsinline></video>
- <div id="cameraLabel">BODY TRACKING</div>
+ <div id="previewLabel">HAND TRACKING</div>
 </div>
 
 <div id="screen">
  <div class="card">
-  <h1>LASER<br>ESCAPE</h1>
+  <h1>ENERGY<br>THIEF</h1>
+  <p>Steal energy from floating cores. Charge your power and unleash massive explosions!</p>
   <p>
-   Your body is the controller.<br>
-   Dodge deadly laser gates, collect energy
-   and survive all five levels.
+   <b>PINCH:</b> Grab an energy core<br>
+   <b>HOLD:</b> Charge your energy<br>
+   <b>RELEASE:</b> Blast the core<br>
+   <b>BOTH HANDS:</b> Mega blast
   </p>
-  <p>
-   <b>MOVE LEFT:</b> Shift to the left<br>
-   <b>MOVE RIGHT:</b> Shift to the right<br>
-   <b>DUCK:</b> Bend your knees and lower your body
-  </p>
-  <button id="start">START SURVIVAL</button>
-  <p id="loading">AI body scanner ready.</p>
+  <button id="start">STEAL THE ENERGY</button>
+  <p id="loading">AI hand scanner ready.</p>
  </div>
 </div>
 
@@ -144,496 +77,331 @@ const ctx=canvas.getContext("2d");
 const video=document.getElementById("video");
 const preview=document.getElementById("preview");
 
-let W=innerWidth,H=innerHeight,DPR=1;
-
+let W,H,DPR;
 function resize(){
  W=innerWidth;H=innerHeight;
  DPR=Math.min(devicePixelRatio||1,1.5);
- canvas.width=W*DPR;
- canvas.height=H*DPR;
- canvas.style.width=W+"px";
- canvas.style.height=H+"px";
+ canvas.width=W*DPR;canvas.height=H*DPR;
+ canvas.style.width=W+"px";canvas.style.height=H+"px";
  ctx.setTransform(DPR,0,0,DPR,0,0);
 }
-addEventListener("resize",resize);
-resize();
+addEventListener("resize",resize);resize();
 
-let pose=null,stream=null;
-let running=false,processing=false;
-let score=0,level=1,lives=3;
-let obstacles=[],orbs=[],particles=[];
-let lastSpawn=0,lastOrb=0,lastFrame=0;
-let playerX=.5,playerY=.5;
-let ducking=false,poseFound=false;
-let baselineY=null;
-let invincible=0;
-let gameOver=false;
-let time=0;
-let messageTimer=0;
+let ai,stream,running=false,sending=false;
+let score=0,level=1,power=0;
+let cores=[],particles=[],hands=[];
+let cursor={x:W/2,y:H/2,visible:false};
+let held=null,wasPinching=false,pinchStart=0;
+let lastFrame=0,lastSpawn=0,lastMessage=0;
+let previous={};
+let lastMega=0;
+let t=0;
 
-const lanes=[.19,.5,.81];
+const rand=(a,b)=>Math.random()*(b-a)+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
-function showMessage(text){
- document.getElementById("message").textContent=text;
- messageTimer=performance.now()+1600;
+function message(s){
+ document.getElementById("message").textContent=s;
+ lastMessage=performance.now();
 }
-
-function stats(){
+function updateStats(){
  document.getElementById("score").textContent=score;
  document.getElementById("level").textContent=level;
- document.getElementById("lives").textContent=lives;
+ document.getElementById("power").textContent=Math.floor(power)+"%";
 }
 
-function player(){
- return {
-  x:playerX*W,
-  y:H*(ducking?.83:.70)
- };
+function spawnCore(){
+ const colors=["#a56bff","#42eaff","#ff59d6","#66ffbd"];
+ cores.push({
+  x:rand(70,W-70),y:rand(140,H-100),
+  r:rand(20,32),color:colors[Math.floor(rand(0,4))],
+  vx:rand(-1,1),vy:rand(-1,1),
+  phase:rand(0,7),alive:true,
+  health:1
+ });
 }
 
-function burst(x,y,color,n=18){
+function burst(x,y,color,n=25){
  for(let i=0;i<n;i++){
-  const a=Math.random()*Math.PI*2;
-  const s=2+Math.random()*5;
+  let a=rand(0,Math.PI*2),s=rand(2,8);
   particles.push({
    x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
-   life:1,color,size:2+Math.random()*4
+   life:1,color,size:rand(2,6)
   });
  }
 }
 
-function spawnObstacle(){
- const lane=Math.floor(Math.random()*3);
- const type=Math.random()<.65?"gate":"low";
-
- obstacles.push({
-  x:W+100,
-  lane,
-  type,
-  width:Math.max(65,W*.105),
-  speed:3+level*.65,
-  passed:false
- });
+function steal(core){
+ if(!core||!core.alive)return;
+ core.alive=false;
+ score+=100;
+ power=clamp(power+18,0,100);
+ burst(core.x,core.y,core.color,35);
+ message("+100 ENERGY STOLEN!");
+ updateStats();
 }
 
-function spawnOrb(){
- orbs.push({
-  x:W+50,
-  y:H*random(.40,.78),
-  r:13,
-  speed:3+level*.5,
-  alive:true,
-  phase:Math.random()*7
- });
-}
+function blast(x,y,mega=false){
+ const radius=mega?W*.7:W*.25;
+ const strength=mega?100:50;
+ let hit=0;
 
-function random(a,b){return Math.random()*(b-a)+a}
-
-function drawBackground(t){
- ctx.fillStyle="#050611";
- ctx.fillRect(0,0,W,H);
-
- const g=ctx.createRadialGradient(
-  W/2,H/2,20,W/2,H/2,Math.max(W,H)*.8
- );
- g.addColorStop(0,"#1a102b");
- g.addColorStop(1,"#050611");
- ctx.fillStyle=g;
- ctx.fillRect(0,0,W,H);
-
- // Floor grid
- ctx.strokeStyle="#51223a55";
- ctx.lineWidth=1;
-
- for(let i=0;i<12;i++){
-  const y=(H*.55)+(i*i*3);
-  ctx.beginPath();
-  ctx.moveTo(0,y);
-  ctx.lineTo(W,y);
-  ctx.stroke();
- }
-
- // Lane guides
- for(const lane of lanes){
-  ctx.strokeStyle="#ff426022";
-  ctx.setLineDash([7,12]);
-  ctx.beginPath();
-  ctx.moveTo(lane*W,100);
-  ctx.lineTo(lane*W,H);
-  ctx.stroke();
- }
- ctx.setLineDash([]);
-
- // Moving warning lights
- for(let i=0;i<12;i++){
-  const x=(i*137+t*.035)%W;
-  ctx.fillStyle="#ff365c";
-  ctx.globalAlpha=.3;
-  ctx.fillRect(x,105,3,3);
- }
- ctx.globalAlpha=1;
-}
-
-function drawObstacle(o,t){
- const x=o.x;
- const y=o.type==="gate"?H*.48:H*.78;
- const w=o.width;
-
- ctx.save();
- ctx.shadowBlur=25;
- ctx.shadowColor="#ff174d";
-
- if(o.type==="gate"){
-  ctx.fillStyle="#ff244c";
-  ctx.fillRect(x,y-125,w,8);
-  ctx.fillRect(x,y+125,w,8);
-
-  ctx.fillStyle="#ff5c77";
-  ctx.fillRect(x,y-125,6,258);
-  ctx.fillRect(x+w-6,y-125,6,258);
-
-  for(let i=0;i<4;i++){
-   ctx.globalAlpha=.35+Math.sin(t*.01+i)*.25;
-   ctx.fillRect(x+10+i*18,y-110,4,220);
-  }
- }else{
-  ctx.fillStyle="#ff254d";
-  ctx.fillRect(x,y,w,8);
-  ctx.fillStyle="#ff8b9d";
-  ctx.fillRect(x,y-2,w,3);
- }
- ctx.restore();
-}
-
-function drawPlayer(){
- const p=player();
- const x=p.x,y=p.y;
-
- ctx.save();
- ctx.translate(x,y);
- ctx.shadowBlur=25;
- ctx.shadowColor="#4aeaff";
-
- // Glow body
- ctx.fillStyle="#53eaff";
- ctx.strokeStyle="#b7faff";
- ctx.lineWidth=3;
-
- if(ducking){
-  ctx.beginPath();
-  ctx.ellipse(0,0,32,16,0,0,Math.PI*2);
-  ctx.fill();
-  ctx.stroke();
- }else{
-  ctx.beginPath();
-  ctx.arc(0,-42,13,0,Math.PI*2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.moveTo(0,-28);
-  ctx.lineTo(0,22);
-  ctx.moveTo(0,-10);
-  ctx.lineTo(-24,9);
-  ctx.moveTo(0,-10);
-  ctx.lineTo(24,9);
-  ctx.moveTo(0,22);
-  ctx.lineTo(-19,51);
-  ctx.moveTo(0,22);
-  ctx.lineTo(19,51);
-  ctx.stroke();
- }
- ctx.restore();
-}
-
-function update(dt,t){
- const step=Math.min(dt/16.67,2);
- const p=player();
-
- // Spawn obstacles
- if(t-lastSpawn>Math.max(650,1500-level*140)){
-  spawnObstacle();
-  lastSpawn=t;
- }
-
- if(t-lastOrb>3000){
-  spawnOrb();
-  lastOrb=t;
- }
-
- for(let i=obstacles.length-1;i>=0;i--){
-  const o=obstacles[i];
-  o.x-=o.speed*step;
-
-  const sameLane=Math.abs(playerX-lanes[o.lane])<.145;
-  const inRange=o.x<p.x+25 && o.x+o.width>p.x-25;
-
-  if(inRange && sameLane && invincible<t){
-   const safe=o.type==="low" && ducking;
-
-   if(!safe){
-    lives--;
-    invincible=t+1400;
-    burst(p.x,p.y,"#ff315c",30);
-    showMessage("LASER HIT!");
-    stats();
-    if(lives<=0){
-     endGame();
-     return;
-    }
+ for(const c of cores){
+  if(!c.alive)continue;
+  const d=Math.hypot(c.x-x,c.y-y);
+  if(d<radius){
+   c.health-=mega?2:1;
+   c.vx+=(c.x-x)*.025;
+   c.vy+=(c.y-y)*.025;
+   if(c.health<=0){
+    steal(c);
+    hit++;
+   }else{
+    burst(c.x,c.y,c.color,8);
    }
-   o.passed=true;
-  }
-
-  if(o.x+o.width<0){
-   if(!o.passed)score+=15;
-   obstacles.splice(i,1);
-   stats();
   }
  }
-
- // Energy orbs
- for(let i=orbs.length-1;i>=0;i--){
-  const o=orbs[i];
-  o.x-=o.speed*step;
-
-  if(Math.hypot(o.x-p.x,o.y-p.y)<42){
-   score+=75;
-   burst(o.x,o.y,"#6cfff1",16);
-   orbs.splice(i,1);
-   showMessage("+75 ENERGY");
-   stats();
-   continue;
-  }
-
-  if(o.x<-30)orbs.splice(i,1);
- }
-
- // Particles
- for(let i=particles.length-1;i>=0;i--){
-  const q=particles[i];
-  q.x+=q.vx*step;
-  q.y+=q.vy*step;
-  q.life-=.035*step;
-  if(q.life<=0)particles.splice(i,1);
- }
+ burst(x,y,mega?"#fff0a1":"#a68bff",mega?100:45);
+ power=clamp(power-(mega?100:35),0,100);
+ score+=hit*50;
+ message(mega?"MEGA ENERGY BLAST!":"ENERGY BLAST!");
+ updateStats();
 }
 
-function draw(t){
- drawBackground(t);
+function background(time){
+ ctx.fillStyle="#050511";ctx.fillRect(0,0,W,H);
+ const g=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,Math.max(W,H)*.7);
+ g.addColorStop(0,"#24124b");g.addColorStop(1,"#050511");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 
- for(const o of obstacles)drawObstacle(o,t);
-
- for(const o of orbs){
-  const pulse=1+Math.sin(t*.006+o.phase)*.2;
-  ctx.save();
-  ctx.shadowBlur=22;
-  ctx.shadowColor="#45ffe1";
-  ctx.fillStyle="#63ffe5";
-  ctx.beginPath();
-  ctx.arc(o.x,o.y,o.r*pulse,0,Math.PI*2);
-  ctx.fill();
-  ctx.restore();
- }
-
- for(const q of particles){
-  ctx.globalAlpha=q.life;
-  ctx.fillStyle=q.color;
-  ctx.beginPath();
-  ctx.arc(q.x,q.y,q.size*q.life,0,Math.PI*2);
-  ctx.fill();
+ for(let i=0;i<55;i++){
+  const x=(i*173+time*.012)%W;
+  const y=(i*97)%H;
+  ctx.globalAlpha=.25+Math.sin(time*.002+i)*.2;
+  ctx.fillStyle="#b9a0ff";
+  ctx.fillRect(x,y,2,2);
  }
  ctx.globalAlpha=1;
-
- if(invincible>t){
-  ctx.globalAlpha=.4+Math.sin(t*.03)*.3;
- }
- drawPlayer();
- ctx.globalAlpha=1;
-
- // Duck status
- ctx.font="bold 13px Arial";
- ctx.textAlign="center";
- ctx.fillStyle=ducking?"#68ffce":"#aeb2c9";
- ctx.fillText(ducking?"DUCK MODE":"BODY TRACKING",W/2,H-35);
 }
 
-function frame(t){
- if(!running)return;
+function drawCore(c,time){
+ const pulse=1+Math.sin(time*.004+c.phase)*.12;
+ const r=c.r*pulse;
+ ctx.save();
+ ctx.shadowBlur=30;ctx.shadowColor=c.color;
+ const g=ctx.createRadialGradient(c.x-r*.3,c.y-r*.3,2,c.x,c.y,r);
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(.3,c.color);
+ g.addColorStop(1,"#15102e");
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.arc(c.x,c.y,r,0,Math.PI*2);ctx.fill();
 
- const dt=t-lastFrame;
- lastFrame=t;
+ ctx.strokeStyle=c.color;ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(c.x,c.y,r+9,0,Math.PI*2);ctx.stroke();
+ ctx.restore();
+}
 
- // Every 1000 points: next level
- if(score>=level*500 && level<5){
+function drawCursor(){
+ if(!cursor.visible)return;
+ ctx.save();
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=2;
+ ctx.shadowBlur=22;ctx.shadowColor="#a76aff";
+ ctx.beginPath();ctx.arc(cursor.x,cursor.y,held?23:14,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();
+ ctx.moveTo(cursor.x-28,cursor.y);ctx.lineTo(cursor.x+28,cursor.y);
+ ctx.moveTo(cursor.x,cursor.y-28);ctx.lineTo(cursor.x,cursor.y+28);
+ ctx.stroke();ctx.restore();
+}
+
+function draw(time){
+ background(time);
+ for(const c of cores)if(c.alive)drawCore(c,time);
+ for(const p of particles){
+  ctx.globalAlpha=p.life;
+  ctx.fillStyle=p.color;
+  ctx.shadowBlur=12;ctx.shadowColor=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ drawCursor();
+
+ // Power meter ring
+ ctx.beginPath();
+ ctx.arc(W/2,H-65,30,-Math.PI/2,-Math.PI/2+Math.PI*2*power/100);
+ ctx.strokeStyle="#a780ff";ctx.lineWidth=5;ctx.stroke();
+ ctx.fillStyle="white";ctx.font="12px Arial";ctx.textAlign="center";
+ ctx.fillText(Math.floor(power)+"%",W/2,H-60);
+}
+
+function update(dt,time){
+ const step=Math.min(dt/16.67,2);
+
+ if(time-lastSpawn>Math.max(650,1600-level*130)){
+  spawnCore();lastSpawn=time;
+ }
+
+ for(const c of cores){
+  if(!c.alive||c===held)continue;
+  c.x+=c.vx*step;c.y+=c.vy*step;
+  if(c.x<c.r||c.x>W-c.r)c.vx*=-1;
+  if(c.y<105||c.y>H-c.r-20)c.vy*=-1;
+ }
+ cores=cores.filter(c=>c.alive);
+
+ if(cores.length===0){
   level++;
-  showMessage("LEVEL "+level+"!");
-  stats();
+  for(let i=0;i<3+level;i++)spawnCore();
+  message("LEVEL "+level+" UNLOCKED!");
  }
 
- update(dt,t);
- draw(t);
-
- if(t>messageTimer){
-  document.getElementById("message").textContent="";
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.x+=p.vx*step;p.y+=p.vy*step;
+  p.life-=.025*step;
+  if(p.life<=0)particles.splice(i,1);
  }
-
- requestAnimationFrame(frame);
 }
 
-// MediaPipe pose tracking
+function point(p){return{x:(1-p.x)*W,y:p.y*H};}
+
 function onResults(results){
  if(!running)return;
+ hands=[];
+ const list=results.multiHandLandmarks||[];
 
- const lm=results.poseLandmarks;
-
- if(!lm){
-  poseFound=false;
-  return;
+ for(const lm of list){
+  const a=point(lm[8]),b=point(lm[4]);
+  const pinch=Math.hypot(a.x-b.x,a.y-b.y)<W*.045;
+  hands.push({lm,a,b,pinch});
  }
 
- // Use shoulder and hip centre
- const shoulderX=(lm[11].x+lm[12].x)/2;
- const hipX=(lm[23].x+lm[24].x)/2;
- const shoulderY=(lm[11].y+lm[12].y)/2;
- const hipY=(lm[23].y+lm[24].y)/2;
-
- if(lm[11].visibility<.4 || lm[23].visibility<.4)return;
-
- poseFound=true;
-
- // Mirror camera coordinates for natural controls
- const x=1-(shoulderX+hipX)/2;
-
- // Smooth horizontal movement
- const target=clamp(x,.08,.92);
- playerX+=(target-playerX)*.23;
-
- // Calibrate initial standing position
- const bodyY=(shoulderY+hipY)/2;
-
- if(baselineY===null){
-  baselineY=bodyY;
+ if(hands.length){
+  cursor.visible=true;
+  cursor.x=hands[0].a.x;
+  cursor.y=hands[0].a.y;
+ }else{
+  cursor.visible=false;
+  held=null;wasPinching=false;
  }
-
- // Duck when torso lowers significantly
- const difference=bodyY-baselineY;
- ducking=difference>.065;
-
- // Slowly adjust standing baseline
- if(!ducking){
-  baselineY=baselineY*.995+bodyY*.005;
- }
+ gestures();
 }
 
-function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function gestures(){
+ if(!hands.length)return;
+ const h=hands[0];
+ const pinch=h.pinch;
+ const now=performance.now();
 
-function endGame(){
- running=false;
- gameOver=true;
+ // Two hands together: mega blast
+ if(hands.length>=2){
+  const d=Math.hypot(
+   hands[0].a.x-hands[1].a.x,
+   hands[0].a.y-hands[1].a.y
+  );
 
- if(stream){
-  stream.getTracks().forEach(t=>t.stop());
-  stream=null;
+  if(d<110&&power>=50&&now-lastMega>1800){
+   blast((hands[0].a.x+hands[1].a.x)/2,
+         (hands[0].a.y+hands[1].a.y)/2,true);
+   lastMega=now;
+  }
  }
 
- preview.srcObject=null;
+ if(pinch&&!wasPinching){
+  pinchStart=now;
+  let nearest=null,best=115;
+  for(const c of cores){
+   if(!c.alive)continue;
+   const d=Math.hypot(c.x-cursor.x,c.y-cursor.y);
+   if(d<best){best=d;nearest=c;}
+  }
+  held=nearest;
+  if(held)message("ENERGY CAPTURED!");
+ }
 
- document.getElementById("screen").style.display="flex";
- document.querySelector(".card h1").innerHTML="GAME<br>OVER";
- document.querySelector(".card p").innerHTML=
-  "Your score: <b>"+score+"</b><br>Level reached: <b>"+level+"</b><br>Try again and beat your record!";
- document.getElementById("start").textContent="PLAY AGAIN";
- document.getElementById("loading").textContent="Your survival run has ended.";
+ if(pinch&&held){
+  held.x=cursor.x;held.y=cursor.y;
+  held.vx=0;held.vy=0;
+  power=clamp(power+.22,0,100);
+  updateStats();
+ }
+
+ if(!pinch&&wasPinching&&held){
+  const c=held;held=null;
+  const duration=now-pinchStart;
+  if(duration>500){
+   steal(c);
+  }else{
+   c.vx=rand(-5,5);c.vy=rand(-5,5);
+   burst(c.x,c.y,c.color,10);
+  }
+ }
+
+ wasPinching=pinch;
+}
+
+function frame(time){
+ if(!running)return;
+ const dt=time-lastFrame;lastFrame=time;
+ update(dt,time);draw(time);
+ if(time-lastMessage>1700)
+  document.getElementById("message").textContent="";
+ requestAnimationFrame(frame);
 }
 
 async function startGame(){
  const btn=document.getElementById("start");
  const loading=document.getElementById("loading");
  btn.disabled=true;
- loading.textContent="Loading AI body scanner...";
+ loading.textContent="Loading hand AI...";
 
  try{
-  pose=new Pose({
-   locateFile:file=>
-    "https://cdn.jsdelivr.net/npm/@mediapipe/pose/"+file
+  ai=new Hands({
+   locateFile:file=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands/"+file
   });
-
-  pose.setOptions({
+  ai.setOptions({
+   maxNumHands:2,
    modelComplexity:0,
-   smoothLandmarks:true,
-   enableSegmentation:false,
-   minDetectionConfidence:.55,
-   minTrackingConfidence:.55
+   minDetectionConfidence:.6,
+   minTrackingConfidence:.6
   });
-
-  pose.onResults(onResults);
+  ai.onResults(onResults);
 
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
-   video:{
-    width:{ideal:480},
-    height:{ideal:360},
-    frameRate:{ideal:20,max:20}
-   }
+   video:{width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:20}}
   });
+  video.srcObject=stream;preview.srcObject=stream;
+  await video.play();await preview.play();
 
-  video.srcObject=stream;
-  preview.srcObject=stream;
-
-  await video.play();
-  await preview.play();
-
-  score=0;
-  level=1;
-  lives=3;
-  obstacles=[];
-  orbs=[];
-  particles=[];
-  playerX=.5;
-  baselineY=null;
-  ducking=false;
-  invincible=0;
-  poseFound=false;
-  gameOver=false;
-
-  stats();
-
-  document.getElementById("screen").style.display="none";
-  document.getElementById("cameraLabel").textContent="SCANNER ACTIVE";
+  score=0;level=1;power=0;
+  cores=[];particles=[];hands=[];held=null;
+  for(let i=0;i<4;i++)spawnCore();
+  updateStats();
 
   running=true;
-  lastFrame=performance.now();
-  lastSpawn=lastFrame;
-  lastOrb=lastFrame;
-
-  showMessage("SURVIVE!");
+  document.getElementById("screen").style.display="none";
+  document.getElementById("previewLabel").textContent="TRACKING ACTIVE";
+  lastFrame=performance.now();lastSpawn=lastFrame;
+  message("STEAL THEIR ENERGY!");
   requestAnimationFrame(frame);
-
   sendFrames();
 
  }catch(e){
   console.error(e);
   btn.disabled=false;
-  loading.textContent="Camera error. Allow webcam permission and check internet.";
+  loading.textContent="Camera error. Allow camera access and check internet.";
  }
 }
 
 let sending=false;
-
 async function sendFrames(){
  if(!running)return;
-
- if(!sending && video.readyState>=2){
+ if(!sending&&video.readyState>=2){
   sending=true;
-  try{
-   await pose.send({image:video});
-  }catch(e){
-   console.error(e);
-  }
+  try{await ai.send({image:video});}
+  catch(e){console.error(e);}
   sending=false;
  }
-
  setTimeout(sendFrames,70);
 }
 
